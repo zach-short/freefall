@@ -248,6 +248,7 @@ def test_openai_transcription_language(monkeypatch, tmp_path, setting, expected)
     monkeypatch.delenv("FREEFALL_STT_LANGUAGE", raising=False)
     monkeypatch.delenv("FREEFALL_OPENAI_BASE_URL", raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("FREEFALL_STT", "openai:gpt-4o-mini-transcribe")  # the default is local
     config_file = tmp_path / "config.toml"
     config_file.write_text(setting, encoding="utf-8")
     cfg = load_config(config_file)

@@ -40,11 +40,16 @@ public enum BrainLaunch {
         return requested
     }
 
+    public static let localProviderName = "Local (Holo4)"
+    public static let localModel = "35b-a3b"
     public static let claudePlanProviderName = "Claude plan"
     public static let antigravityProviderName = "Gemini (Antigravity)"
     public static let antigravityModels = ["gemini-4-neon-low", "gemini-4-neon-medium"]
 
     public static let providers: [Provider] = [
+        Provider(name: localProviderName, vendor: "holo4", keyAccount: nil,
+                 defaultModel: localModel,
+                 keyHint: "Runs on this Mac with Holo4: no key, no cloud. The first request loads the model."),
         Provider(name: "OpenRouter", vendor: "openrouter", keyAccount: "OPENROUTER_API_KEY",
                  defaultModel: "google/gemini-3.1-flash-lite", keyHint: "One key for many models: openrouter.ai/keys"),
         Provider(name: "OpenAI", vendor: "openai", keyAccount: "OPENAI_API_KEY",
@@ -75,13 +80,15 @@ public enum BrainLaunch {
     /// brain uses for push-to-talk speech-to-text and the safety checker (it
     /// falls back to an offline checker without one). Other saved keys stay
     /// in the Keychain.
-    public static func brainKeyAccounts(provider name: String, liveProvider: String) -> [String] {
+    public static func brainKeyAccounts(provider name: String, liveProvider: String, cloudSpeech: Bool = true) -> [String] {
         let liveVendor = liveProvider.split(separator: ":").first.map { $0.lowercased() } ?? ""
         let liveKey = ["gemini-live": "GEMINI_API_KEY", "gemini": "GEMINI_API_KEY",
                        "openai-realtime": "OPENAI_API_KEY", "realtime": "OPENAI_API_KEY",
                        "openai": "OPENAI_API_KEY"][liveVendor]
         var out: [String] = []
-        for a in [provider(named: name).keyAccount, liveKey, "OPENAI_API_KEY"].compactMap({ $0 }) where !out.contains(a) {
+        // OPENAI_API_KEY only when speech goes to OpenAI: a Mac that hears you
+        // locally sends no key to the brain.
+        for a in [provider(named: name).keyAccount, liveKey, cloudSpeech ? "OPENAI_API_KEY" : nil].compactMap({ $0 }) where !out.contains(a) {
             out.append(a)
         }
         return out
@@ -267,18 +274,24 @@ public enum BrainLaunch {
     /// brain refuses any other host). `language` is an ISO 639-1 code, "" =
     /// detect. Command and setting names stay English whatever it is.
     public struct Voice: Equatable, Sendable {
-        public var local: Bool
+        public var local: Bool  // default: on, the brain hears you on this Mac
         public var language: String
         /// A speech model the brain runs on this Mac (LocalSpeechModel id),
         /// "" = none. When set it is the speech-to-text, whatever `local` says.
         public var model: String
-        public init(local: Bool = false, language: String = "", model: String = "") {
+        /// Local planner may ask Gemini (Antigravity) after two failed steps. Default off.
+        public var cloudFallback: Bool
+        public init(local: Bool = true, language: String = "", model: String = "", cloudFallback: Bool = false) {
+            self.cloudFallback = cloudFallback
             self.local = local
             self.language = language
             self.model = model
         }
 
-        public static let localSTT = "whisper-local"
+        /// The brain's own whisper.cpp server on a private port (local_models.py).
+        public static let localSTT = "local-whisper"
+        public static let cloudSTT = "openai:gpt-4o-mini-transcribe"
+        /// A Whisper server you run yourself (spec `whisper-local`).
         public static let localURL = "http://127.0.0.1:8178/v1"
 
         /// Shown in Settings > Voice; English names, codes as Whisper takes them.
@@ -296,10 +309,13 @@ public enum BrainLaunch {
                 out += ["--stt", m.id]  // a speech model the brain runs itself
             } else if local {
                 out += ["--stt", Self.localSTT]
+            } else {
+                out += ["--stt", Self.cloudSTT]
             }
             if Self.languages.contains(where: { $0.code == language && !$0.code.isEmpty }) {
                 out += ["--stt-language", language]
             }
+            if cloudFallback { out.append("--cloud-fallback") }
             return out
         }
 

@@ -237,6 +237,15 @@ class MissingKey(ValueError):
         super().__init__(f"No key for {name}. Add it in Settings > Models, or set {env}.")
 
 
+class MissingLocalModel(MissingKey):
+    """No local model for a job and no key to use instead (code `missing_key`).
+    The message is one plain sentence."""
+
+    def __init__(self, sentence: str):
+        ValueError.__init__(self, sentence)
+        self.vendor, self.env = "local", ""
+
+
 SCRIPTED_VENDORS = {"fake"}
 
 

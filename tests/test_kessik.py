@@ -125,11 +125,12 @@ def test_claude_code_child_gets_no_api_key(tmp_path):
     assert "ANTHROPIC_API_KEY" not in env and "OPENAI_API_KEY" not in env and env["HOME"] == "/x"
 
 
-def test_antigravity_is_the_default_provider_and_anthropic_is_not():
+def test_local_holo4_is_the_default_provider_and_anthropic_is_not():
     from freefall.config import Config
 
-    # Owner decision 2026-12-17: Gemini through the Antigravity CLI is the default planner.
-    assert Config().provider == "antigravity:gemini-4-neon-low"
+    # Everything runs on this Mac by default; Gemini through Antigravity is the opt-in fallback.
+    assert Config().provider == "holo4:35b-a3b"
+    assert Config().fallback_provider == "antigravity:gemini-4-neon-low" and Config().cloud_fallback is False
     assert not Config().provider.startswith("anthropic")
     p = get_provider("claude-code:", Config())
     assert isinstance(p, ClaudeCodeProvider) and p.model == "sonnet"

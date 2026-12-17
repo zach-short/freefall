@@ -232,6 +232,8 @@ final class AppState: ObservableObject {
     /// The popover's "Download…" on the update note (set by the app delegate).
     var openUpdate: () -> Void = {}
     /// "Voice stays on this Mac": speech-to-text on a local Whisper server (README: Voice that stays on your Mac).
+    /// Settings > Models: the local planner may ask Gemini through Antigravity after two failed steps. Off.
+    @Published var cloudFallback: Bool { didSet { defaults.set(cloudFallback, forKey: "cloudFallback") } }
     @Published var voiceLocal: Bool { didSet { defaults.set(voiceLocal, forKey: "voiceLocal") } }
     /// Spoken language, ISO 639-1 ("" = detect).
     @Published var voiceLanguage: String { didSet { defaults.set(voiceLanguage, forKey: "voiceLanguage") } }
@@ -396,8 +398,8 @@ final class AppState: ObservableObject {
         }
         mode = InputMode(rawValue: d.string(forKey: "mode") ?? "") ?? .background
         brainURL = d.string(forKey: "brainURL") ?? Freefall.defaultBrainURL
-        provider = d.string(forKey: "provider") ?? BrainLaunch.antigravityProviderName
-        model = d.string(forKey: "model") ?? "gemini-4-neon-low"
+        provider = d.string(forKey: "provider") ?? BrainLaunch.localProviderName
+        model = d.string(forKey: "model") ?? BrainLaunch.localModel
         driveConsent = d.bool(forKey: "driveConsent")
         confirmRisky = d.object(forKey: "confirmRisky") as? Bool ?? true
         let storedCountdown = d.object(forKey: "countdown") as? Int ?? 3
@@ -417,7 +419,8 @@ final class AppState: ObservableObject {
         liveProvider = LiveProviders.forApp(d.string(forKey: "liveProvider"))
         autoStartBrain = d.object(forKey: "autoStartBrain") as? Bool ?? true
         updateDaily = d.bool(forKey: "updateDailyCheck")  // off unless turned on
-        voiceLocal = d.bool(forKey: "voiceLocal")
+        cloudFallback = d.bool(forKey: "cloudFallback")
+        voiceLocal = d.object(forKey: "voiceLocal") as? Bool ?? true  // on: speech stays on this Mac
         voiceLanguage = d.string(forKey: "voiceLanguage") ?? ""
         // Answers are written on screen; speaking them is opt-in (off until turned on).
         voiceOn = d.object(forKey: "voiceOn") as? Bool ?? false
@@ -457,7 +460,8 @@ final class AppState: ObservableObject {
     /// The voice is set to stay on this Mac: the Whisper server or a speech
     /// model downloaded in Settings > Voice. Live, which streams the mic, stays off.
     var voiceKeptLocal: Bool { voiceLocal || !speechModel.isEmpty }
-    var brainArguments: [String] { BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel).serveArguments }
+    var brainArguments: [String] { BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel,
+                      cloudFallback: cloudFallback).serveArguments }
 
     /// What the connected brain says about its speech-to-text
     /// (`session.created.voice_local`); nil before it says so or for an older brain.
@@ -483,8 +487,8 @@ final class AppState: ObservableObject {
     /// safety check).
     func recipients(includeLive: Bool) -> [String] {
         Disclosure.recipients(provider: provider, model: model, liveProvider: includeLive ? LiveProviders.forApp(liveProvider) : nil,
-                              openAIKey: KeychainStore.has(account: "OPENAI_API_KEY"), localBaseURL: localBaseURL,
-                              voiceLocal: voiceStaysLocal)
+                              openAIKey: KeychainStore.has(account: "OPENAI_API_KEY") && !voiceKeptLocal,
+                              localBaseURL: localBaseURL, voiceLocal: voiceStaysLocal, cloudFallback: cloudFallback)
     }
 
     /// Where the Local (Ollama) model runs, as the brain will read it.
@@ -569,7 +573,8 @@ final class AppState: ObservableObject {
     /// of that process only: the selected provider's, the Live model's, and
     /// OpenAI's (speech-to-text, safety checker). Read only for our own brain.
     var keyAccountsForBrain: [String] {
-        BrainLaunch.brainKeyAccounts(provider: provider, liveProvider: LiveProviders.forApp(liveProvider))
+        BrainLaunch.brainKeyAccounts(provider: provider, liveProvider: LiveProviders.forApp(liveProvider),
+                                     cloudSpeech: !voiceKeptLocal)
     }
 
     /// What to say when the app uses a brain it did not start.

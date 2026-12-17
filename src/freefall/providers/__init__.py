@@ -38,6 +38,8 @@ VENDORS: dict[str, str] = {
     "gemini-plan": "antigravity",
     "gemini-cli": "antigravity",
     "codex": "chatgpt",
+    "holo4": "local",
+    "mlx": "local",
     "fake": "fake",
 }
 
@@ -67,12 +69,19 @@ def get_provider(spec: str, config: Config | None = None) -> Provider:
     if mod_name is None:
         raise ValueError(f"unknown provider vendor {vendor!r}; known: {', '.join(sorted(VENDORS))}")
     if not model and vendor not in (
-        "fake", "chatgpt", "codex", "claude-code", "claude-plan", "antigravity", "agy", "gemini-plan", "gemini-cli"
+        "fake", "holo4", "mlx", "chatgpt", "codex", "claude-code", "claude-plan", "antigravity", "agy", "gemini-plan", "gemini-cli"
     ):  # plan CLIs have defaults
         raise ValueError(f"provider spec {spec!r} needs a model, e.g. {vendor}:<model>")
     try:
         module = importlib.import_module(f"{__name__}.{mod_name}")
     except ModuleNotFoundError as exc:
         raise ValueError(f"provider {vendor!r} is not available in this build ({exc.name})") from exc
-    extra = {"vendor": vendor} if mod_name == "openai_compatible" else {}
-    return instantiate(module, "Provider", model, config, **extra)
+    extra = {"vendor": vendor} if mod_name in ("openai_compatible", "local") else {}
+    provider = instantiate(module, "Provider", model, config, **extra)
+    # Local planner that may ask the cloud after two failed steps: only when
+    # the person turned it on (Settings > Models; config `cloud_fallback`).
+    if getattr(config, "cloud_fallback", False) and vendor == "holo4":
+        from .fallback import FallbackProvider
+
+        provider = FallbackProvider(provider, config.fallback_provider, config)
+    return provider

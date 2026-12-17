@@ -273,7 +273,8 @@ def test_whisper_local_is_the_default_loopback_spec():
     assert isinstance(stt, LocalWhisper) and stt.name == "whisper-local:whisper-1"
     assert stt.base_url == "http://127.0.0.1:8178/v1" and stt.language == "es"
     assert make_stt("whisper-local:Systran/faster-whisper-small", cfg).model == "Systran/faster-whisper-small"
-    assert voice_stays_local(cfg) and not voice_stays_local(Config())
+    assert voice_stays_local(cfg) and voice_stays_local(Config())  # local is the default
+    assert not voice_stays_local(Config(stt="openai:gpt-4o-mini-transcribe"))
     for spec in ("parakeet:v3", "canary:180m-flash", "whisper:small", "whisper:turbo"):
         assert voice_stays_local(Config(stt=spec)), spec
 

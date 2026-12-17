@@ -105,6 +105,8 @@ CWD_CONFIG_UNTRUSTED = frozenset(
         # and sends screen crops to the grounder.
         "live_provider",
         "grounder",
+        "cloud_fallback",
+        "fallback_provider",
         # Session logs and run records: a cloned repo must not turn logging on
         # or point it into a folder it controls, where it could be committed.
         "data_dir",
@@ -184,8 +186,14 @@ class Config:
     # Kessik: plan with the user's own Claude plan through their signed-in Claude
     # Code CLI (providers/claude_code.py). The metered anthropic: provider is off
     # unless chosen by name.
-    provider: str = "antigravity:gemini-4-neon-low"
-    decider: str = "openai:gpt-6-luna"
+    # Reach runs on this Mac by default: Holo4 plans and points, Qwen3.5 gives
+    # the second opinion, whisper.cpp listens (local_models.py). No key, no cloud.
+    provider: str = "holo4:35b-a3b"
+    decider: str = "structured:mlx:qwen3.5-9b"
+    # Off: the local planner never asks a cloud model. On: after two failed
+    # steps in a row it asks `fallback_provider` (Gemini through Antigravity).
+    cloud_fallback: bool = False
+    fallback_provider: str = "antigravity:gemini-4-neon-low"
     dry_run: bool = True
 
     # capture
@@ -250,7 +258,7 @@ class Config:
     dexter_allow_cleartext: bool = False
 
     # voice
-    stt: str = "openai:gpt-4o-mini-transcribe"  # "whisper-local" keeps the audio on this Mac
+    stt: str = "local-whisper"  # whisper.cpp that Reach starts itself; the audio stays on this Mac
     # Spoken language as an ISO 639-1 code ("es", "fr", "pt-BR" -> "pt"); ""
     # = detect. Sent to the transcription call and named in the planner prompt.
     stt_language: str = ""
@@ -262,8 +270,8 @@ class Config:
     stt_early: str = "auto"
 
     # live mode (README: Live mode)
-    live_provider: str = "gemini-live:gemini-4-live"
-    grounder: str = "gemini-computer-use:gemini-3.5-flash-lite"  # "" = AX only
+    live_provider: str = ""  # "" = Live mode off (it streams the screen and voice to a cloud model)
+    grounder: str = "holo4:35b-a3b"  # "" = AX only
     live_silence_ms: int = 300  # end-of-speech silence before the live model answers
 
     # ChatGPT plan (provider "chatgpt:"): runs the user's own Codex CLI. Off

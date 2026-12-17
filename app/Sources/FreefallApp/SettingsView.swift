@@ -194,6 +194,20 @@ struct SettingsView: View {
                     }
                 }
             }
+            if state.provider == BrainLaunch.localProviderName {
+                Text("Holo4 runs on this Mac. The first request loads the model, which takes a short while; Reach says \"Loading the local model\" until it is ready. No key, no cloud.")
+                    .font(T.callout).foregroundStyle(P.ink2)
+                Toggle(isOn: Binding(get: { state.cloudFallback }, set: { on in
+                    state.cloudFallback = on
+                    state.brainSettingsChanged()
+                })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ask Gemini when the local model is stuck")
+                        Text("Off by default. When Holo4 fails a step twice in a row, that step goes to Gemini through your signed-in Antigravity CLI (screen and request leave this Mac). Never a paid key.")
+                            .font(T.callout).foregroundStyle(P.ink2)
+                    }
+                }
+            }
             if state.provider == BrainLaunch.antigravityProviderName {
                 Text("Plans through your signed-in Antigravity CLI (~/.local/bin/agy), never a metered Gemini API key.")
                     .font(T.callout).foregroundStyle(P.ink2)
@@ -394,7 +408,7 @@ struct SettingsView: View {
                 Toggle(isOn: Binding(get: { state.voiceLocal }, set: { on in state.setVoiceLocal(on) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Voice stays on this Mac")
-                        Text("Your speech is turned into text by a Whisper server on this Mac (\(BrainLaunch.Voice.localURL)), never sent to a cloud service. The text of your request still goes to the model you picked. Live mode stays off while this is on, because it streams your voice to its model. Set up the server once: the README section Voice that stays on your Mac.")
+                        Text("Your speech is turned into text by Whisper, which Reach starts on this Mac on a private port, never sent to a cloud service. The text of your request still goes to the model you picked. Live mode stays off while this is on, because it streams your voice to its model.")
                             .font(T.callout).foregroundStyle(P.ink2)
                     }
                 }

@@ -34,6 +34,8 @@ OFFLINE_PROVIDERS = frozenset({"fake"})
 # Vendors that talk to a server the user runs: local only when its configured
 # address is loopback (Config.base_url, which the user config sets).
 SELF_HOSTED = frozenset({"openai-compatible", "ollama", "lmstudio", "vllm", "nemotron"})
+# Models Reach runs itself on a private 127.0.0.1 port (local_models.py).
+REACH_LOCAL = frozenset({"holo4", "mlx"})
 
 
 def _loopback_server(cfg: Config, vendor: str) -> bool:
@@ -54,8 +56,8 @@ def is_local(kind: str, spec: str, cfg: Config) -> bool:
             return True
         if vendor == "structured":  # structured:<provider spec>
             return bool(rest) and is_local("provider", rest, cfg)
-        return vendor in SELF_HOSTED and _loopback_server(cfg, vendor)
-    if vendor in OFFLINE_PROVIDERS:
+        return vendor in REACH_LOCAL or (vendor in SELF_HOSTED and _loopback_server(cfg, vendor))
+    if vendor in OFFLINE_PROVIDERS or vendor in REACH_LOCAL:
         return True
     return vendor in SELF_HOSTED and _loopback_server(cfg, vendor)
 

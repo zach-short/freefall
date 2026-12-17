@@ -15,7 +15,7 @@ from io import BytesIO
 
 from PIL import Image
 
-from .. import draw, instant
+from .. import draw, instant, local_models
 from ..app_notes import AppNotes
 from ..audio.local_speech import LocalSpeechError, is_local
 from ..audio.early import EarlyTranscriber, early_enabled
@@ -39,7 +39,7 @@ from ..tasks import TaskStore
 from ..tasks.routines import Recording
 from ..elements import ElementStore
 from ..types import Frame
-from .dispatch import DryRunOnly, MissingKey, SessionBrain, WireGate, WireSink, scripted
+from .dispatch import DryRunOnly, MissingKey, MissingLocalModel, SessionBrain, WireGate, WireSink, scripted
 from . import routines
 
 HEADER = struct.Struct(">BdI")
@@ -50,6 +50,7 @@ GUIDE_HISTORY = 6  # earlier question/answer pairs a Guide follow-up sees
 # Planners with a local process to start before the first request (Codex's
 # app-server). HTTP providers already reuse one pooled connection.
 WARM_VENDORS = {"chatgpt", "codex", "claude-code", "claude-plan"}
+LOCAL_KEYS = {"holo4": "holo4", "mlx": "qwen"}  # vendor -> local_models catalog key
 TASK_HISTORY = 6  # earlier requests and how they ended, for follow-ups ("that game", "under that")
 HISTORY_TTL_S = 30 * 60  # an earlier task is context for half an hour
 MAX_MEMORY_CHARS = 2000
@@ -276,6 +277,7 @@ class Session:
         # It only transcribes: nothing is planned or run before the release.
         self.early = None
         self.warming = None  # the chosen provider getting ready (warm_provider)
+        self._warm_local = None  # local models loading while the user speaks (warm_local)
         self.display = 0
         self.live = None
         # Set from session.create: the app the client aims input at, if any.
@@ -456,8 +458,44 @@ class Session:
             **({"owner_proof": self.owner_proof} if self.owner_proof else {}),
         )
         await self.emit("computer.label.updated", label=self.status)
+        local_models.set_status_hook(self._local_loading)
         if self.warming is None and split_spec(self.cfg.provider)[0] in WARM_VENDORS:
             self.warming = asyncio.create_task(self.warm_provider())
+
+    async def _local_loading(self, text):
+        """local_models says a model is loading (text) or done (None). The app
+        shows "Working" with the sentence as its detail, then the real label again."""
+        if text is not None:
+            await self.emit("computer.label.updated", label="Working", detail=text)
+        else:
+            await self.emit("computer.label.updated", label=self.status)
+
+    def warm_local(self):
+        """Voice is starting: load the local models during the user's speech so
+        the answer does not wait for them. Anything missing is reported by the
+        first real request, not here."""
+        if self._warm_local is not None and not self._warm_local.done():
+            return
+        keys = [
+            key
+            for vendor, key in (
+                (split_spec(self.cfg.stt)[0], "whisper"),
+                (split_spec(self.cfg.provider)[0], "holo4"),
+                (split_spec(self.cfg.decider.removeprefix("structured:"))[0], "qwen"),
+            )
+            if {"local-whisper": "whisper", "holo4": "holo4", "mlx": "qwen"}.get(vendor) == key
+        ]
+        if keys:
+            self._warm_local = asyncio.create_task(self._warm_local_models(keys))
+
+    async def _warm_local_models(self, keys):
+        for key in keys:
+            try:
+                await local_models.server(key).ensure()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                log(f"local model warm-up skipped ({key}): {type(exc).__name__}")
 
     async def warm_provider(self):
         """Get the configured planner ready while the user is still speaking:
@@ -494,6 +532,8 @@ class Session:
                 self.drop_audio()
                 self.audio_overflow = True
                 return
+            if not self.audio:
+                self.warm_local()
             self.audio.extend(payload)
             self.feed_early(payload)
             return
@@ -971,6 +1011,11 @@ class Session:
         from ..cli import _key_vendor
 
         vendor = _key_vendor(spec)
+        local = LOCAL_KEYS.get(split_spec(spec)[0])
+        if local is not None:
+            reason = local_models.missing_reason(local)
+            if reason and not (self.cfg.cloud_fallback and local == "holo4"):
+                raise MissingLocalModel(reason)
         if vendor is not None and self.cfg.api_key(vendor) is None:
             envs = self.cfg.key_envs.get(vendor) or [vendor.upper() + "_API_KEY"]
             raise MissingKey(vendor, envs[0])
@@ -1117,6 +1162,12 @@ class Session:
         except asyncio.CancelledError:
             await self._cancelled_job(t)
             raise
+        except local_models.LocalModelMissing as exc:
+            # One plain sentence: no local model and no key, so nothing ran.
+            self.stopped.add(t.id)
+            self.tasks.note(str(exc), t.id)
+            log(f"task {t.id} no local model: {exc}")
+            await self.emit("error", code="missing_key", message=str(exc))
         except AgentActing as exc:
             # Another run acts on this computer (safety/acting.py).
             self.stopped.add(t.id)
@@ -1262,6 +1313,10 @@ class Session:
         if provider is not None and not isinstance(provider, str):
             raise ValueError("invalid live provider")
         spec = provider or cfg.live_provider
+        if not spec:
+            reason = "Live mode is off: it needs a cloud model, and Reach runs on this Mac only. Pick one in Settings > Models."
+            await self.emit("live.state", on=False, provider="", error=reason)
+            raise LiveStartError(reason)
         # The app that started the brain sends the user's Live choice; any
         # other client picks only what the brain's config allows (#957/#958).
         if provider and not self.owner:

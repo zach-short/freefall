@@ -35,6 +35,7 @@ from ..providers._http import _safe_error_text, client
 from .local_speech import LocalSpeechError, LocalTranscription, is_local
 
 LOCAL_VENDOR = "whisper-local"
+MANAGED_VENDOR = "local-whisper"  # whisper-server that Reach starts itself (local_models.py)
 LOCAL_RATE = 16000  # what Whisper models take; resampling here keeps the server simple
 LOCAL_DEFAULT_MODEL = "whisper-1"  # whisper.cpp ignores the name; faster-whisper servers want a real one
 
@@ -306,6 +307,29 @@ class LocalWhisper(OpenAITranscription):
             ) from None
 
 
+class ManagedWhisper(LocalWhisper):
+    """LocalWhisper on a whisper-server that Reach starts on a private
+    127.0.0.1 port at the first request and stops when it quits."""
+
+    def __init__(self, model: str, language: str = "", timeout_s: float = 120.0):
+        super().__init__(model, "http://127.0.0.1:1/v1", language, timeout_s)
+        self.name = f"{MANAGED_VENDOR}:{self.model}"
+
+    async def warm(self) -> None:
+        from .. import local_models
+
+        self.base_url = loopback_url(await local_models.server("whisper").ensure() + "/v1")
+
+    async def transcribe(self, pcm: bytes, rate: int) -> str:
+        from .. import local_models
+
+        try:
+            await self.warm()
+        except local_models.LocalModelMissing as exc:
+            raise LocalSpeechError("No local speech model. See Settings.", str(exc)) from exc
+        return await super().transcribe(pcm, rate)
+
+
 async def probe_local(base_url: str, timeout_s: float = 1.0) -> str:
     """Does a local Whisper server answer? Plain words, never raises.
 
@@ -399,7 +423,7 @@ def voice_stays_local(config: Config) -> bool:
     """True when speech-to-text is the loopback Whisper server or a speech
     model the brain runs itself ("Voice stays on this Mac"). Live mode, which
     streams the mic to its model, is refused then."""
-    return split_spec(config.stt)[0] == LOCAL_VENDOR or is_local(config.stt)
+    return split_spec(config.stt)[0] in (LOCAL_VENDOR, MANAGED_VENDOR) or is_local(config.stt)
 
 
 def make_stt(spec: str, config: Config) -> STT:
@@ -407,6 +431,8 @@ def make_stt(spec: str, config: Config) -> STT:
     language = getattr(config, "stt_language", "")
     if vendor == "fake":
         return FakeSTT(model)
+    if vendor == MANAGED_VENDOR:
+        return ManagedWhisper(model, language)
     if vendor == LOCAL_VENDOR:
         return LocalWhisper(model, config.base_url_unchecked(LOCAL_VENDOR), language)
     if vendor in {"openai", "groq", "openai-compatible"}:

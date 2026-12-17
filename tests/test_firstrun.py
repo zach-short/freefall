@@ -72,7 +72,7 @@ def test_doctor_explains_missing_permissions_and_keys(monkeypatch):
     assert "Microphone is blocked for Terminal" in text
     assert "No model is reachable" in text and "fake:demo" in text
     assert not any("MISSING" in f for f in fixes)
-    assert "offline 'local' checker" in doctor_notes(Config())[0]
+    assert "offline 'local' checker" in doctor_notes(Config(decider="openai:gpt-6-luna"))[0]
 
 
 def test_doctor_points_to_a_model_you_have_a_key_for(monkeypatch):
@@ -121,15 +121,16 @@ def test_openai_responses_key(monkeypatch, env):
 def test_serve_dictates_with_deepseek_only_when_it_is_the_planner(monkeypatch):
     _clear_keys(monkeypatch)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "x")
-    cfg = Config(provider="deepseek:deepseek-flash", decider="local")
+    cloud = "openai:gpt-4o-mini-transcribe"  # the default is now on this Mac; this is the cloud choice
+    cfg = Config(provider="deepseek:deepseek-flash", decider="local", stt=cloud)
     assert any("deepseek:asr" in n for n in serve_notes(cfg)) and cfg.stt == "deepseek:asr"
-    other = Config(provider="fake:demo", decider="local")  # voice never goes to a vendor the app did not name
+    other = Config(provider="fake:demo", decider="local", stt=cloud)  # voice never goes to a vendor the app did not name
     serve_notes(other)
-    assert other.stt == Config().stt
+    assert other.stt == cloud
     monkeypatch.setenv("OPENAI_API_KEY", "x")
-    cfg = Config(provider="deepseek:deepseek-flash", decider="local")
+    cfg = Config(provider="deepseek:deepseek-flash", decider="local", stt=cloud)
     serve_notes(cfg)
-    assert cfg.stt == Config().stt
+    assert cfg.stt == cloud
 
 
 def test_serve_says_where_the_key_came_from(monkeypatch):
