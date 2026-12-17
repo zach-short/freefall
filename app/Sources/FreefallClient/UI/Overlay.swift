@@ -264,6 +264,18 @@ public final class OverlayController {
     /// True when the user lets the model see Freefall: then anything on the
     /// pill can reach the model through a frame.
     public private(set) var visibleToCapture = false
+    /// Whether the companion/pill overlay sits in front of other windows (default)
+    /// or behind them (sent to back with the layer shortcut).
+    public private(set) var front = true
+
+    public func setLayer(front: Bool) {
+        self.front = front
+        let want: NSWindow.Level = front ? .screenSaver : .normal
+        for p in panels {
+            p.level = want
+            if front { p.orderFrontRegardless() } else { p.orderBack(nil) }
+        }
+    }
 
     /// Window numbers to exclude from capture by id (belt and braces).
     public var windowNumbers: [Int] { panels.map(\.windowNumber) }
@@ -279,7 +291,8 @@ public final class OverlayController {
             let b = CGDisplayBounds(id)
             let host = NSHostingView(rootView: OverlayRootView(model: model, origin: b.origin, size: b.size))
             p.contentView = host
-            p.orderFrontRegardless()
+            p.level = front ? .screenSaver : .normal
+            if front { p.orderFrontRegardless() } else { p.orderBack(nil) }
             OwnWindows.set(p.windowNumber, ignoresMouseEvents: p.ignoresMouseEvents)
             return p
         }

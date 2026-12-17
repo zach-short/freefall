@@ -70,4 +70,29 @@ import Testing
         #expect(BarPositionStore.display(for: onMain, screens: screens)?.key == "main")
         #expect(BarPositionStore.display(for: onExt, screens: screens)?.key == "ext")
     }
+
+    @Test func layerShortcutsDefaultCleanlyAndRoundTrip() throws {
+        let defaults = CompanionSettings()
+        #expect(defaults.sendToBack == Shortcut.defaultSendToBack)
+        #expect(defaults.bringToFront == Shortcut.defaultBringToFront)
+        #expect(Shortcut.defaultSendToBack.display == "⌥⌘[")
+        #expect(Shortcut.defaultBringToFront.display == "⌥⌘]")
+        #expect(ShortcutRules.conflict(Shortcut.defaultSendToBack) == nil)
+        #expect(ShortcutRules.conflict(Shortcut.defaultBringToFront) == nil)
+        #expect(Shortcut.defaultSendToBack != Shortcut.defaultBringToFront)
+        #expect(ShortcutRules.allowed(Shortcut.defaultSendToBack, others: [Shortcut.defaultTalk, Shortcut.defaultOpen, Shortcut.defaultBringToFront]))
+        #expect(ShortcutRules.allowed(Shortcut.defaultBringToFront, others: [Shortcut.defaultTalk, Shortcut.defaultOpen, Shortcut.defaultSendToBack]))
+
+        // Older saved settings without layer keys get the defaults.
+        let old = try JSONDecoder().decode(CompanionSettings.self, from: Data(#"{"memoryEnabled":true}"#.utf8))
+        #expect(old.sendToBack == Shortcut.defaultSendToBack)
+        #expect(old.bringToFront == Shortcut.defaultBringToFront)
+
+        // Explicit nil stays nil across save/load.
+        var off = CompanionSettings()
+        off.sendToBack = nil
+        off.bringToFront = nil
+        let back = try JSONDecoder().decode(CompanionSettings.self, from: JSONEncoder().encode(off))
+        #expect(back.sendToBack == nil && back.bringToFront == nil)
+    }
 }

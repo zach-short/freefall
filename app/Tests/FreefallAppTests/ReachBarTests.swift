@@ -57,4 +57,42 @@ import Testing
         #expect(bar2.place(displayKey: "disp-main", visibleFrame: mainVisible) == draggedMain)
         #expect(bar2.place(displayKey: "disp-ext", visibleFrame: extVisible) == draggedExt)
     }
+
+    @Test func layerDefaultsInFrontSendsBackBringsFrontAndSummonAlwaysReachesStop() {
+        _ = NSApplication.shared
+        let (store, suite) = freshDefaults()
+        defer { store.removePersistentDomain(forName: suite) }
+
+        let state = AppState(store: store)
+        let bar = ReachBarController(state: state, defaults: store)
+        let panel = bar.makePanel()
+        defer { panel.orderOut(nil) }
+
+        // Default is in front.
+        #expect(bar.inFront)
+        #expect(panel.level == ReachBarController.frontLevel)
+        #expect(state.overlay.front)
+
+        // Send notes and bar to the back.
+        state.overlay.setLayer(front: false)
+        bar.setLayer(front: false)
+        #expect(!bar.inFront)
+        #expect(panel.level == ReachBarController.backLevel)
+        #expect(!state.overlay.front)
+
+        // Summon while behind other windows: brings bar (with Stop pill) and overlay back to front.
+        state.overlay.setLayer(front: true)
+        let summoned = bar.prepareSummon()
+        #expect(bar.inFront)
+        #expect(summoned.level == ReachBarController.frontLevel)
+        #expect(state.overlay.front)
+
+        // Send back again, then bring explicitly to front.
+        bar.setLayer(front: false)
+        state.overlay.setLayer(front: false)
+        #expect(!bar.inFront && panel.level == ReachBarController.backLevel)
+        bar.setLayer(front: true)
+        state.overlay.setLayer(front: true)
+        #expect(bar.inFront && panel.level == ReachBarController.frontLevel && state.overlay.front)
+    }
 }

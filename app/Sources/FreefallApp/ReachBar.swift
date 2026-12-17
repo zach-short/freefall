@@ -199,6 +199,22 @@ final class ReachBarController {
         }
     }
 
+    /// Bring the bar to the front (raising Stop and the request field above
+    /// other windows even if the bar was previously sent to the back).
+    func summon(on screen: NSScreen? = nil) {
+        inFront = true
+        show(on: screen, focus: true)
+    }
+
+    /// Offscreen state transition for summoning the bar without ordering it on screen (tests).
+    @discardableResult
+    func prepareSummon() -> ReachBarPanel {
+        inFront = true
+        let p = makePanel()
+        p.level = Self.frontLevel
+        return p
+    }
+
     func setLayer(front: Bool) {
         inFront = front
         guard let p = panel else { return }

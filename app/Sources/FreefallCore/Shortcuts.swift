@@ -62,6 +62,10 @@ public struct Shortcut: Codable, Equatable, Hashable, Sendable {
     /// shortcut where macOS holds ⌃Space for input sources), not ⌃⌥ (the
     /// VoiceOver keys), and none of macOS's own Space shortcuts.
     public static let defaultOpen = Shortcut(keyCode: 49, modifiers: [.shift, .cmd])
+    /// Send Reach's notes and bar behind other windows: ⌥⌘[.
+    public static let defaultSendToBack = Shortcut(keyCode: 33, modifiers: [.option, .cmd])
+    /// Bring Reach's notes and bar in front of other windows: ⌥⌘].
+    public static let defaultBringToFront = Shortcut(keyCode: 30, modifiers: [.option, .cmd])
 
     public var carbonModifiers: UInt32 { modifiers.reduce(0) { $0 | $1.carbon } }
 

@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     var hotkey: Hotkey?
     var stopHotkey: Hotkey?
     var openHotkey: Hotkey?
+    var sendToBackHotkey: Hotkey?
+    var bringToFrontHotkey: Hotkey?
     /// The command box as a floating window, when the menu-bar icon cannot hold the popover.
     var commandPanel: NSPanel?
     /// The draggable floating Reach bar (Stop pill and request field), remembering its position per display.
@@ -132,11 +134,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         return false
     }
 
-    /// The command box: the popover under the menu-bar icon when the icon is
-    /// on screen and clear of the notch, else a floating window (CommandBox).
+    /// Summon Reach from any app: always brings the bar (with the Stop pill
+    /// and request field) and the overlay Stop pill in front of other windows,
+    /// even when previously sent to the back.
     func openCommandBox() {
         NSApp.activate(ignoringOtherApps: true)
-        showCommandBox()
+        state.overlay.setLayer(front: true)
+        if let reachBar {
+            reachBar.summon()
+        } else {
+            showCommandBox()
+        }
+    }
+
+    /// Send Reach's notes and bar behind other windows, or bring them to the front.
+    func setReachLayer(front: Bool) {
+        state.overlay.drawing.setLayer(front: front)
+        state.overlay.setLayer(front: front)
+        reachBar?.setLayer(front: front)
+        if let p = commandPanel, p.isVisible {
+            p.level = front ? .floating : .normal
+            if front { p.orderFrontRegardless() } else { p.orderBack(nil) }
+        }
     }
 
     /// The menu-bar click and the open shortcut both come here. The popover
@@ -280,6 +299,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         hotkey = nil
         stopHotkey = nil
         openHotkey = nil
+        sendToBackHotkey = nil
+        bringToFrontHotkey = nil
         var taken: [String] = []
         let talk = state.companion.talk
         refreshIndicator()  // the tooltip names the chosen talk shortcut
@@ -308,6 +329,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
         }
         state.openShortcutNote = openProblem
+        if let back = c.sendToBack {
+            let b = Hotkey(id: 4, keyCode: UInt32(back.keyCode), modifiers: back.carbonModifiers,
+                           down: { [weak self] in self?.setReachLayer(front: false) }, up: {})
+            if b.registered { sendToBackHotkey = b } else { taken.append(back.display) }
+        }
+        if let front = c.bringToFront {
+            let f = Hotkey(id: 5, keyCode: UInt32(front.keyCode), modifiers: front.carbonModifiers,
+                           down: { [weak self] in self?.setReachLayer(front: true) }, up: {})
+            if f.registered { bringToFrontHotkey = f } else { taken.append(front.display) }
+        }
         let held = systemHolds(talk)
         state.shortcutNote = !taken.isEmpty
             ? "\(taken.joined(separator: " and ")) is already used by another app. Pick another shortcut."
