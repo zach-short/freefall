@@ -164,7 +164,7 @@ async def timing(out: Path, cloud: bool) -> None:
     qs = [Question("risk", "score", "How risky is it to click this? 0 harmless, 4 irreversible.", levels=5),
           Question("send", "predicate", "Does this action send a message to another person?")]
     t = time.perf_counter()
-    await decider.provider.warm()
+    await decider.text.provider.warm()
     dload = time.perf_counter() - t
     dt = []
     for i in range(RUNS):
@@ -177,7 +177,7 @@ async def timing(out: Path, cloud: bool) -> None:
     for i in range(RUNS):
         t = time.perf_counter(); first = None
         msgs = [Message("system", "Return JSON."), Message("user", f"Is clicking Send ({i}) risky? Answer in JSON.")]
-        async for c in decider.provider.stream(msgs, max_tokens=60):
+        async for c in decider.text.provider.stream(msgs, max_tokens=60):
             if first is None and c:
                 first = time.perf_counter() - t
         ttfts.append(first or 0)
@@ -244,7 +244,7 @@ async def memory(out: Path) -> None:
     from freefall.decide import get_decider
 
     decider = get_decider(cfg.decider, cfg)
-    await decider.provider.warm()
+    await decider.text.provider.warm()
     stt = make_stt(cfg.stt, cfg)
     await stt.warm()
     # one real call each, so caches and the GPU buffers are allocated

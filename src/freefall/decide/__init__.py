@@ -8,6 +8,7 @@ Specs:
   jev[:<model>]                  TypeSafe Jev (optional)
   jev:openrouter:<model>         Jev through OpenRouter's Decisions API,
                                  e.g. jev:openrouter:typesafe/jev-1.14
+  duo[:<text spec>+<vision spec>] two local models: Qwen3.5 reads, Holo4 sees (default)
   nemotron[:<model>]             NVIDIA Nemotron 3.5 Decision on your own
                                  vLLM or SGLang server (text only, no key)
 """
@@ -34,6 +35,7 @@ DECIDERS: dict[str, str] = {
     "jev": "jev",
     "typesafe": "jev",
     "nemotron": "nemotron",
+    "duo": "duo",
 }
 
 

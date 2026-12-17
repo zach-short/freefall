@@ -124,6 +124,23 @@ def binary_for(spec: ModelSpec) -> list[str] | None:
     return [sys.executable, "-m", "mlx_lm.server"] if importlib.util.find_spec("mlx_lm") else None
 
 
+def keys_of(decider_spec: str) -> list[tuple[str, str]]:
+    """(vendor, catalog key) for each local model a decider spec uses:
+    `duo`, `duo:a+b`, `structured:mlx:x`."""
+    vendor_key = {"holo4": "holo4", "mlx": "qwen"}
+    spec = decider_spec.strip()
+    if spec == "duo" or spec.startswith("duo:"):
+        parts = (spec.partition(":")[2] or "mlx:qwen3.5-9b+holo4:35b-a3b").split("+")
+    else:
+        parts = [spec.removeprefix("structured:")]
+    out = []
+    for part in parts:
+        vendor = part.split(":")[0].strip().lower()
+        if vendor in vendor_key:
+            out.append((vendor, vendor_key[vendor]))
+    return out
+
+
 def available(key: str) -> bool:
     return missing_reason(key) is None
 

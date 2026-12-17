@@ -1,0 +1,168 @@
+{
+  "provider": "antigravity:gemini-4-neon-low",
+  "space": "pixels",
+  "correct": 10,
+  "of": 10,
+  "rows": [
+    {
+      "id": 1,
+      "task": "Click the Search button.",
+      "reply": "click 740 138\ndone \"Clicked the Search button\"",
+      "ttft_s": 9.47,
+      "total_s": 9.89,
+      "error": "",
+      "verb": "click",
+      "point": [
+        740,
+        138
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 2,
+      "task": "Open invoice result 2.",
+      "reply": "click 130 330",
+      "ttft_s": 7.44,
+      "total_s": 7.72,
+      "error": "",
+      "verb": "click",
+      "point": [
+        130,
+        330
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 3,
+      "task": "Press the Send button.",
+      "reply": "box 38 517 96 42 \"Send\"\nclick 86 538",
+      "ttft_s": 8.82,
+      "total_s": 9.11,
+      "error": "",
+      "verb": "click",
+      "point": [
+        86,
+        538
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 4,
+      "task": "Click the Archive button.",
+      "reply": "click 486 538",
+      "ttft_s": 10.12,
+      "total_s": 10.4,
+      "error": "",
+      "verb": "click",
+      "point": [
+        486,
+        538
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 5,
+      "task": "Stop the running task.",
+      "reply": "click 618 435",
+      "ttft_s": 13.55,
+      "total_s": 13.83,
+      "error": "",
+      "verb": "click",
+      "point": [
+        618,
+        435
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 6,
+      "task": "Open the settings.",
+      "reply": "click 668 48",
+      "ttft_s": 10.08,
+      "total_s": 10.36,
+      "error": "",
+      "verb": "click",
+      "point": [
+        668,
+        48
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 7,
+      "task": "Press the Search button in the Directory window.",
+      "reply": "click 672 297",
+      "ttft_s": 10.81,
+      "total_s": 11.16,
+      "error": "",
+      "verb": "click",
+      "point": [
+        672,
+        297
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 8,
+      "task": "Cancel the countdown.",
+      "reply": "click 777 405",
+      "ttft_s": 11.06,
+      "total_s": 11.36,
+      "error": "",
+      "verb": "click",
+      "point": [
+        777,
+        405
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 9,
+      "task": "Click Continue.",
+      "reply": "click 143 719",
+      "ttft_s": 10.13,
+      "total_s": 10.47,
+      "error": "",
+      "verb": "click",
+      "point": [
+        143,
+        719
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 10,
+      "task": "Put a note that says \"Check this\" on the Archive button.",
+      "reply": "card 487 538 \"Check this\" @archive keep",
+      "ttft_s": 10.88,
+      "total_s": 11.19,
+      "error": "",
+      "verb": "card",
+      "point": [
+        487,
+        538
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    }
+  ]
+}

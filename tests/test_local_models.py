@@ -69,7 +69,7 @@ def test_defaults_build_no_paid_provider(no_keys):
     stt = make_stt(cfg.stt, cfg)
     grounder = ProviderGrounder(cfg.grounder, cfg)
     assert planner.vendor == "holo4" and getattr(planner, "base_url", "") == ""  # nothing started yet
-    assert decider.provider.vendor == "mlx"
+    assert decider.text.provider.vendor == "mlx" and decider.vision.provider.vendor == "holo4"
     assert isinstance(stt, ManagedWhisper)
     assert grounder.provider.vendor == "holo4"
     assert cfg.live_provider == "" and cfg.cloud_fallback is False

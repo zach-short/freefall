@@ -41,13 +41,14 @@ class Handler(BaseHTTPRequestHandler):
         system = next((m["content"] for m in messages if m["role"] == "system"), "")
         if isinstance(system, list):
             system = " ".join(p.get("text", "") for p in system)
-        if '{"answers"' in system:  # the decider: a calm answer to every question
+        if '{"answers"' in system:  # the decider (text only, like Qwen here): a calm answer to every question
+            assert isinstance(messages[-1]["content"], str), "the text-only decider got an image"
             questions = json.loads(messages[-1]["content"])["questions"]
             rows = []
             for q in questions:
                 row = {"name": q["name"], "type": q["type"]}
                 if q["type"] == "predicate":
-                    row["probability"] = 0.02
+                    row["probability"] = 0.95 if q["name"] == "step_done" else 0.02
                 elif q["type"] == "choice":
                     row["choice"] = q["options"][0]
                     row["probabilities"] = {o: (1.0 if o == q["options"][0] else 0.0) for o in q["options"]}

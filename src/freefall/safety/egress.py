@@ -54,6 +54,8 @@ def is_local(kind: str, spec: str, cfg: Config) -> bool:
     if kind == "decider":
         if vendor in OFFLINE_DECIDERS:
             return True
+        if vendor == "duo":  # duo:<text spec>+<vision spec>, both models on this Mac
+            return all(is_local("provider", part, cfg) for part in (rest or "mlx:x+holo4:x").split("+"))
         if vendor == "structured":  # structured:<provider spec>
             return bool(rest) and is_local("provider", rest, cfg)
         return vendor in REACH_LOCAL or (vendor in SELF_HOSTED and _loopback_server(cfg, vendor))

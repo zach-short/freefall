@@ -110,9 +110,12 @@ One object named "answers", holding one list, in question order. No other keys. 
 
 
 class StructuredDecider:
-    def __init__(self, provider: Provider, prompt: str = _PROMPT):
+    def __init__(self, provider: Provider, prompt: str = _PROMPT, text_only: bool = False):
         self.provider = provider
         self.prompt = prompt
+        # A text model on this Mac: it never gets the screenshot, and the gate
+        # keeps its keyword floor under a pixel target (safety/gate.py).
+        self.text_only = text_only
         self.name = f"structured:{provider.name}"
 
     async def decide(self, questions: list[Question], *, text="", images=(), state=None):
@@ -137,7 +140,9 @@ class StructuredDecider:
         messages = [Message("system", self.prompt), Message("user", json.dumps(payload))]
         chunks = [
             chunk
-            async for chunk in self.provider.stream(messages, images=images, max_tokens=max(800, 128 * len(questions)))
+            async for chunk in self.provider.stream(
+                messages, images=() if self.text_only else images, max_tokens=max(800, 128 * len(questions))
+            )
         ]
         raw = "".join(chunks).strip()
         if raw.startswith("```") and raw.endswith("```"):
@@ -150,4 +155,4 @@ def create(spec_rest, config):
 
     provider = get_provider(spec_rest, config)
     small = getattr(provider, "vendor", "") == "mlx"  # a local model on this Mac
-    return StructuredDecider(provider, _PROMPT + _EXAMPLE if small else _PROMPT)
+    return StructuredDecider(provider, _PROMPT + _EXAMPLE if small else _PROMPT, text_only=small)

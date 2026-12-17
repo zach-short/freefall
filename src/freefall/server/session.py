@@ -277,6 +277,7 @@ class Session:
         # It only transcribes: nothing is planned or run before the release.
         self.early = None
         self.warming = None  # the chosen provider getting ready (warm_provider)
+        self._decider_noted = False
         self._warm_local = None  # local models loading while the user speaks (warm_local)
         self.display = 0
         self.live = None
@@ -476,15 +477,14 @@ class Session:
         first real request, not here."""
         if self._warm_local is not None and not self._warm_local.done():
             return
-        keys = [
-            key
-            for vendor, key in (
-                (split_spec(self.cfg.stt)[0], "whisper"),
-                (split_spec(self.cfg.provider)[0], "holo4"),
-                (split_spec(self.cfg.decider.removeprefix("structured:"))[0], "qwen"),
-            )
-            if {"local-whisper": "whisper", "holo4": "holo4", "mlx": "qwen"}.get(vendor) == key
-        ]
+        keys = []
+        for vendor, key in (
+            (split_spec(self.cfg.stt)[0], "whisper"),
+            (split_spec(self.cfg.provider)[0], "holo4"),
+            *((v, k) for v, k in local_models.keys_of(self.cfg.decider)),
+        ):
+            if {"local-whisper": "whisper", "holo4": "holo4", "mlx": "qwen"}.get(vendor) == key and key not in keys:
+                keys.append(key)
         if keys:
             self._warm_local = asyncio.create_task(self._warm_local_models(keys))
 
@@ -1020,6 +1020,20 @@ class Session:
             envs = self.cfg.key_envs.get(vendor) or [vendor.upper() + "_API_KEY"]
             raise MissingKey(vendor, envs[0])
 
+    async def note_local_decider(self):
+        """Once per session: the local risk checker model is missing, so the
+        built-in keyword check decides (it still asks before sends and deletes)."""
+        if self._decider_noted:
+            return
+        for _, key in local_models.keys_of(self.cfg.decider):
+            reason = local_models.missing_reason(key)
+            if reason:
+                self._decider_noted = True
+                message = "A local checker model is missing, so Reach uses its built-in risk check."
+                log(f"{reason} ({self.cfg.decider})")
+                await self.emit("error", code="local_decider_missing", message=message)
+                return
+
     async def start(self, text, mode=None, provider=None, decider=None, key=None, user=False):
         """user=True only for tasks the user started in the app (typed, spoken,
         re-activated user task): their origin is "user" and the app may
@@ -1049,6 +1063,7 @@ class Session:
             if intent is not None:
                 return self.start_instant(text, intent, mode, decider, user=user)
         self.require_key(provider or self.cfg.provider)
+        await self.note_local_decider()
         # A scripted planner (fake:demo and friends) replays fixed clicks and
         # keys without looking at the screen: never let them reach a real app.
         if scripted(provider or self.cfg.provider) and not self.scripted_ok(mode or self.mode):

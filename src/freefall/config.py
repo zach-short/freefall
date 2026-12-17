@@ -189,7 +189,7 @@ class Config:
     # Reach runs on this Mac by default: Holo4 plans and points, Qwen3.5 gives
     # the second opinion, whisper.cpp listens (local_models.py). No key, no cloud.
     provider: str = "holo4:35b-a3b"
-    decider: str = "structured:mlx:qwen3.5-9b"
+    decider: str = "duo"
     # Off: the local planner never asks a cloud model. On: after two failed
     # steps in a row it asks `fallback_provider` (Gemini through Antigravity).
     cloud_fallback: bool = False
