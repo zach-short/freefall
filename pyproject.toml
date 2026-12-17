@@ -75,6 +75,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The Qwen3.5 decider (local_models.py starts mlx_lm.server). Apple Silicon only.
+local-models = ["mlx-lm==0.32.2; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 # Live microphone input. Not needed for --voice-file.
 voice = ["sounddevice==0.5.6"]
 # On-device speech-to-text (audio/local_speech.py), about 121 MB. Not in the
