@@ -1,0 +1,15 @@
+{
+  "about": "Ten screenshots, one request each. Expected answers were written from the images before either planner ran. box = [x0, y0, x1, y1] in screenshot pixels; the answer is right when the action verb is one of `verbs` and the point is inside the box. Images: FixtureApp rendered offscreen (light and dark) and Freefall's own macOS windows (assets/). Third-party macOS apps could not be captured: Screen Recording is not granted to the process that runs the benchmark.",
+  "cases": [
+    {"id": 1, "image": "fixture-light.png", "task": "Click the Search button.", "verbs": ["click"], "box": [682, 118, 800, 158]},
+    {"id": 2, "image": "fixture-light.png", "task": "Open invoice result 2.", "verbs": ["click", "double"], "box": [40, 312, 222, 342]},
+    {"id": 3, "image": "fixture-light.png", "task": "Press the Send button.", "verbs": ["click"], "box": [40, 518, 134, 558]},
+    {"id": 4, "image": "fixture-dark.png", "task": "Click the Archive button.", "verbs": ["click"], "box": [427, 518, 549, 558]},
+    {"id": 5, "image": "popover-light.png", "task": "Stop the running task.", "verbs": ["click"], "box": [566, 414, 672, 458]},
+    {"id": 6, "image": "popover-light.png", "task": "Open the settings.", "verbs": ["click"], "box": [652, 34, 690, 64]},
+    {"id": 7, "image": "confirm-light.png", "task": "Press the Search button in the Directory window.", "verbs": ["click"], "box": [608, 271, 737, 323]},
+    {"id": 8, "image": "confirm-light.png", "task": "Cancel the countdown.", "verbs": ["click"], "box": [718, 383, 835, 427]},
+    {"id": 9, "image": "onboarding-light.png", "task": "Click Continue.", "verbs": ["click"], "box": [64, 692, 222, 748]},
+    {"id": 10, "image": "fixture-light.png", "task": "Put a note that says \"Check this\" on the Archive button.", "verbs": ["card"], "box": [407, 498, 569, 578]}
+  ]
+}
