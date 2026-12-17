@@ -51,6 +51,12 @@ public struct DrawSpec: Equatable, Sendable {
     public var width: Int?
     public var speed: Int?
     public var straight = false
+    /// Note card fill (`bg=`) and text size in points (`size=`), Kessik notes.
+    public var bg: String?
+    public var size: Int?
+    /// `layer=front|back` on a card: where the drawing layer sits (front: over
+    /// other windows, the default; back: behind them). The Stop pill stays on top.
+    public var layer: String?
 
     public init(shape: DrawShape, nums: [Int] = [], element: Int? = nil, step: Int? = nil, text: String? = nil,
                 id: String? = nil, color: String? = nil, keep: Bool = false, icon: String? = nil, width: Int? = nil,
@@ -199,6 +205,25 @@ public enum DrawParser {
                     throw Failure.bad("bad id '\(o)': 1-24 letters, digits, - or _")
                 }
                 spec.id = name
+            } else if spec.shape == .card && eq && (key == "bg" || key == "background") {
+                if DrawLimits.colors.contains(value.lowercased()) {
+                    spec.bg = value.lowercased()
+                } else if value.range(of: #"^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"#, options: .regularExpression) != nil {
+                    if value.count == 9, let a = Int(value.suffix(2), radix: 16), a < minAlpha {
+                        throw Failure.bad("bg '\(value)' is nearly invisible: alpha at least \(String(format: "%02x", minAlpha))")
+                    }
+                    spec.bg = value.lowercased()
+                } else {
+                    throw Failure.bad("unknown bg '\(value)': use a name (red, orange, yellow, green, mint, teal...) or #RRGGBB")
+                }
+            } else if spec.shape == .card && eq && key == "layer" {
+                guard value == "front" || value == "back" else { throw Failure.bad("layer must be front or back") }
+                spec.layer = value
+            } else if spec.shape == .card && eq && key == "size" {
+                guard let n = number(value), (10...40).contains(n) else {
+                    throw Failure.bad("size must be 10-40 (text points)")
+                }
+                spec.size = n
             } else if key == "keep" && !eq {
                 spec.keep = true
             } else if key == "straight" && !eq && spec.shape == .arrow {

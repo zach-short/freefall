@@ -456,8 +456,12 @@ public struct FrameMeta: Codable, Equatable, Sendable {
     /// ts). The brain counts a frame captured after a command's `at` as
     /// showing it, even when the frame arrives before the acknowledgement.
     public var captured: Double?
+    /// Bundle ids of the apps with a window on screen when the frame was taken
+    /// (Kessik: the brain refuses a frame that shows a denied app or a password prompt).
+    public var visible_apps: [String]?
     public init(seq: UInt32, width: Int, height: Int, display: UInt32, scale: Double, changedRect: [Int]?, region: [Double]? = nil,
-                windows: Int? = nil, captured: Double? = nil) {
+                windows: Int? = nil, captured: Double? = nil, visibleApps: [String]? = nil) {
+        self.visible_apps = visibleApps
         self.seq = seq
         self.width = width
         self.height = height

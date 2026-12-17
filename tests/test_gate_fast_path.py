@@ -100,6 +100,10 @@ def test_anything_else_still_asks_the_decider(element):
         if out is None:
             continue
         v, calls = out
+        if element["role"] == "AXSecureTextField" and line.startswith("type"):
+            # Kessik: typing into a password field is a hard deny, before any decider.
+            assert v.action == "deny" and not v.fast and calls == 0, (element, line)
+            continue
         assert not v.fast and calls == 1, (element, line)
 
 

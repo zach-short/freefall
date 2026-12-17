@@ -75,6 +75,8 @@ def _key_vendor(spec: str) -> str | None:
         "whisper-local",
         "chatgpt",
         "codex",
+        "claude-code",
+        "claude-plan",
         "parakeet",
         "canary",
         "whisper",
@@ -830,6 +832,8 @@ async def _run_async(args, cfg: Config) -> int:
             coordinate_space=cfg.coordinate_space,
             language=cfg.stt_language,
             dry_run=not live,
+            full_access=cfg.full_access,
+            allow_apps=list(cfg.allow_apps),
             show_events=not args.quiet,
         ),
     )

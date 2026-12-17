@@ -16,6 +16,9 @@ public final class DrawingStore: ObservableObject {
     var elements: [String: AXNode] = [:]
     /// What the brain should hear: cleared, dismissed, moved, paused.
     public var onEvent: ((DrawEvent) -> Void)?
+    /// The drawing layer is over other windows (default) or behind them.
+    /// Set by a card's `layer=`, the drawing menu or the layer shortcut.
+    @Published public var front = true
 
     public init() {}
 
@@ -27,7 +30,15 @@ public final class DrawingStore: ObservableObject {
         let evicted = try board.add(item)
         for id in evicted { forget(id) }
         if let element { elements[item.id] = element }
+        if let l = item.spec.layer { front = l == "front" }
         now = BuddyModel.now
+    }
+
+    /// Where a dragged drawing now is. The brain hears `moved` once it settles.
+    public func drag(id: String, dx: Double, dy: Double) {
+        guard let it = board.items.first(where: { $0.id == id }) else { return }
+        setPlace(id: id, it.place.offsetBy(dx: dx, dy: dy))
+        if let r = cardFrames[id] { cardFrames[id] = r.offsetBy(dx: dx, dy: dy) }
     }
 
     func forget(_ id: String) {
@@ -298,6 +309,34 @@ public final class DrawOverlayController {
         publish()
     }
 
+    static let frontLevel = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue - 1)
+
+    /// Front: one level under the Stop pill. Back: a normal window ordered
+    /// behind the others. Stop (the pill, Esc twice) is never covered.
+    func applyLayer() {
+        let want = store.front ? Self.frontLevel : .normal
+        for p in panels where p.level != want {
+            p.level = want
+            if store.front { p.orderFrontRegardless() } else { p.orderBack(nil) }
+        }
+    }
+
+    public func setLayer(front: Bool) {
+        store.front = front
+        applyLayer()
+    }
+
+    /// Drag a note card by any point on it. Returns after the mouse goes up.
+    func drag(_ id: String, from start: CGPoint, in panel: DrawPanel) {
+        var last = start
+        while let e = panel.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
+            let p = Displays.pointer
+            store.drag(id: id, dx: p.x - last.x, dy: p.y - last.y)
+            last = p
+            if e.type == .leftMouseUp { break }
+        }
+    }
+
     func bounds(for p: CGPoint) -> CGRect? {
         OverlayGeometry.display(for: p, in: displays).map(OverlayGeometry.frame(of:))
     }
@@ -310,6 +349,7 @@ public final class DrawOverlayController {
                                                         time: t, bounds: bounds(for:))
         let hover: String? = { if case .shape(let i)? = hit { return i }; if case .close(let i)? = hit { return i }; return nil }()
         if hover != store.hover { store.hover = hover }
+        applyLayer()
         let interactive = hit != nil
         for p in panels {
             let on = interactive && OverlayGeometry.frame(of: p.display).contains(pointer)
@@ -342,6 +382,11 @@ public final class DrawOverlayController {
         switch hit {
         case .card:
             if right { menu(for: hit.id, event: e, in: panel); return true }
+            // Notes move by dragging. The answer card keeps its own buttons.
+            if store.items.first(where: { $0.id == hit.id })?.spec.shape == .card {
+                drag(hit.id, from: p, in: panel)
+                return true
+            }
             return false
         case .close(let id):
             store.dismiss(id: id)
@@ -359,6 +404,12 @@ public final class DrawOverlayController {
             m.addItem(BlockMenuItem("Erase drawings in this window") { [weak self] in self?.store.dismiss(window: w, byUser: true) })
         }
         m.addItem(BlockMenuItem("Erase all drawings") { [weak self] in self?.store.clear(byUser: true) })
+        m.addItem(.separator())
+        if store.front {
+            m.addItem(BlockMenuItem("Send drawings to back") { [weak self] in self?.setLayer(front: false) })
+        } else {
+            m.addItem(BlockMenuItem("Bring drawings to front") { [weak self] in self?.setLayer(front: true) })
+        }
         if let v = panel.contentView { NSMenu.popUpContextMenu(m, with: event, for: v) }
     }
 

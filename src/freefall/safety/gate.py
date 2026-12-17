@@ -76,6 +76,7 @@ from ..decide.base import Answer, Decider, MalformedDecision
 from ..decide.local import BACKS_OUT, LocalDecider, normalize, readings, risky
 from ..platforms import resolve_platform
 from ..types import Frame
+from . import kessik
 from .terminal import ask_line
 
 # Running a script straight from the network, however it is spelled:
@@ -890,6 +891,8 @@ class SafetyGate:
         fast_path: bool = True,
     ):
         self.fast_path = fast_path
+        # Kessik: fields the person edited (safety/kessik.py FieldGuard).
+        self.fields = kessik.FieldGuard()
         # The client's OS (session.create); None: the brain's own OS.
         self.platform = resolve_platform(platform)
         self.decider = decider
@@ -1002,7 +1005,26 @@ class SafetyGate:
             return Verdict("confirm", "starts another Freefall agent")
         return None
 
+    def kessik_check(self, cmd: Command) -> Verdict | None:
+        """Kessik rules (safety/kessik.py): the fixed deny list, password fields and
+        fields the person edited. Hard denies; no setting or answer lifts them."""
+        if cmd.verb == "open":
+            name = kessik.denied(cmd.args.get("text") or cmd.args.get("target"))
+            if name:
+                return Verdict("deny", kessik.deny_reason(name))
+        el = command_element(cmd)
+        if cmd.verb in ("el_type", "type", "el_press", "press") and el is not None:
+            if kessik.secure_element(el) and cmd.verb in ("el_type", "type"):
+                return Verdict("deny", "Reach never types into a password field")
+            why = self.fields.refuses(el) if cmd.verb in ("el_type", "type") else None
+            if why:
+                return Verdict("deny", why)
+        return None
+
     def rule_check(self, cmd: Command, held: Iterable[str] = ()) -> Verdict | None:
+        v = self.kessik_check(cmd)
+        if v is not None:
+            return v
         if cmd.verb in TEXT_VERBS:
             text = cmd.args["text"]
             v = self.text_rules(text)

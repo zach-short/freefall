@@ -1,3 +1,4 @@
+import AppKit
 import CoreImage
 import CoreMedia
 import Foundation
@@ -29,7 +30,25 @@ public struct CapturedFrame: Sendable {
     public var meta: FrameMeta {
         FrameMeta(seq: seq, width: width, height: height, display: display.id, scale: display.scale, changedRect: changedRect,
                   region: cropped ? [display.x, display.y, display.widthPt, display.heightPt] : nil, windows: windows,
-                  captured: captured.map { min($0, ts) })
+                  captured: captured.map { min($0, ts) }, visibleApps: Self.visibleApps())
+    }
+
+    /// Bundle ids of every app with a window on screen, password prompts
+    /// included (SecurityAgent draws above normal windows). Window owners need
+    /// no Screen Recording grant.
+    public static func visibleApps() -> [String] {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]] else { return [] }
+        var seen = Set<String>()
+        for w in list {
+            guard let pid = w[kCGWindowOwnerPID as String] as? pid_t else { continue }
+            if let b = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier {
+                seen.insert(b)
+            } else if let name = w[kCGWindowOwnerName as String] as? String {
+                seen.insert(name)
+            }
+        }
+        return seen.sorted()
     }
 }
 

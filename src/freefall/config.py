@@ -92,6 +92,9 @@ CWD_CONFIG_UNTRUSTED = frozenset(
         "dexter_url",
         "dexter_allow_cleartext",
         "codex_bin",
+        "claude_bin",
+        "full_access",
+        "allow_apps",
         # Where the screen and the voice go: a cloned repo must not pick
         # another company than the one the user chose.
         "provider",
@@ -177,7 +180,10 @@ DRIVE_MAX_TURNS = 10
 
 @dataclass
 class Config:
-    provider: str = "openrouter:google/gemini-3.1-flash-lite"
+    # Kessik: plan with the user's own Claude plan through their signed-in Claude
+    # Code CLI (providers/claude_code.py). The metered anthropic: provider is off
+    # unless chosen by name.
+    provider: str = "claude-code:sonnet"
     decider: str = "openai:gpt-6-luna"
     dry_run: bool = True
 
@@ -265,6 +271,13 @@ class Config:
     # installed or downloaded by Freefall, and never set by ./freefall.toml.
     codex_bin: str = ""
     codex_effort: str = "low"  # reasoning effort per planner turn; "" = the model's default
+    # Claude plan (provider "claude-code:"): runs the user's own signed-in Claude
+    # Code CLI with no tools and no API key. "" = find a trusted `claude`.
+    claude_bin: str = ""
+    # Kessik access (safety/kessik.py). The fixed deny list (Passwords, Keychain
+    # Access, Health, password prompts) applies whatever these say.
+    full_access: bool = True
+    allow_apps: list[str] = field(default_factory=list)
 
     # Ollama: thinking is off by default so thinking models
     # answer with command lines fast. [ollama] think = true keeps it on for

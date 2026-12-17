@@ -115,6 +115,8 @@ _ICON = re.compile(r"[a-z0-9.]{1,48}")
 REFUSED_ICONS = ("apple.logo", "applelogo")
 # A colour's alpha (#RRGGBBAA) is at least this: no near-invisible marks.
 MIN_ALPHA = 0x40
+# A note card's text size in points (size=); the default card is 12.5.
+MIN_NOTE_SIZE, MAX_NOTE_SIZE = 10, 40
 # Text that asks the user for a credential: Freefall never asks on screen
 # (a drawing that did could pass for a system prompt). Mirror: DrawParser.asksForSecret.
 _ASKS_SECRET = re.compile(
@@ -239,12 +241,37 @@ def _text(raw: str, verb: str) -> str | Bad:
     return text
 
 
+def _color_value(c: str, what: str) -> str | Bad:
+    if c.lower() in COLORS:
+        return c.lower()
+    if _HEX.fullmatch(c):
+        if len(c) == 9 and int(c[7:], 16) < MIN_ALPHA:
+            return Bad(f"{what} {c!r} is nearly invisible: alpha at least {MIN_ALPHA:02x}")
+        return c.lower()
+    return Bad(f"unknown {what} {c!r}: use a name ({', '.join(COLORS[:6])}...) or #RRGGBB")
+
+
 def _options(verb: str, opts: list[str]) -> dict[str, Any] | Bad:
     out: dict[str, Any] = {}
     for o in opts:
         key, eq, value = o.partition("=")
         key = key.lower()
-        if o.startswith("@") or key == "id" and eq:
+        if verb == "card" and eq and key in ("bg", "background"):
+            # A note's fill (Kessik notes). Its text and accent use color=.
+            c = _color_value(value, "bg")
+            if isinstance(c, Bad):
+                return c
+            out["bg"] = c
+        elif verb == "card" and eq and key == "layer":
+            if value not in ("front", "back"):
+                return Bad("layer must be front or back")
+            out["layer"] = value
+        elif verb == "card" and eq and key == "size":
+            n = _number(value)
+            if n is None or not MIN_NOTE_SIZE <= n <= MAX_NOTE_SIZE:
+                return Bad(f"size must be {MIN_NOTE_SIZE}-{MAX_NOTE_SIZE} (text points)")
+            out["size"] = n
+        elif o.startswith("@") or key == "id" and eq:
             name = o[1:] if o.startswith("@") else value
             if not _ID.fullmatch(name):
                 return Bad(f"bad id {o!r}: 1-24 letters, digits, - or _")
@@ -479,6 +506,12 @@ def format_line(cmd) -> str:
         parts.append("@" + a["id"])
     if "color" in a:
         parts.append(f"color={a['color']}")
+    if "bg" in a:
+        parts.append(f"bg={a['bg']}")
+    if "size" in a:
+        parts.append(f"size={a['size']}")
+    if "layer" in a:
+        parts.append(f"layer={a['layer']}")
     if "icon" in a:
         parts.append(f"icon={a['icon']}")
     if "width" in a:

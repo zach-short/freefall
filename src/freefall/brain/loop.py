@@ -53,6 +53,8 @@ from ..safety.gate import (
     Verdict,
     leaves_field_at,
 )
+from ..notes import NoteBook
+from ..safety import kessik
 from ..safety.acting import acting
 from ..safety.killswitch import KillSwitch
 from ..tasks import TaskStore
@@ -198,6 +200,10 @@ class BrainConfig:
     draw_visible: bool = False
     # The Freefall app client runs the lines: it can `open "Name"` (prompt.py).
     app_client: bool = False
+    # Kessik (safety/kessik.py): act in any app except the fixed deny list, or,
+    # with full_access off, only in allow_apps.
+    full_access: bool = True
+    allow_apps: list[str] = field(default_factory=list)
     # Background mode: input goes to one app's pid, so global shortcuts
     # (Spotlight, Start, the app switcher) never reach the system. They are
     # refused here with feedback, and the rest of that turn is skipped: its
@@ -448,6 +454,9 @@ class Brain:
         self.note_task_id: int | None = None  # the CLI shares its database with other processes
         self.killswitch = killswitch or executor.killswitch
         self.cfg = config or BrainConfig()
+        self.notebook = NoteBook()
+        # The client's front app bundle id (session: client.state), for the Kessik deny list.
+        self.client_front: Callable[[], str | None] | None = None
         self.print = printer or Printer(clock)
         self.cursor = cursor
         self.ax_chain = ax_chain
@@ -1385,6 +1394,8 @@ class Brain:
             self._skip_stopped(cmd, timing, held)
             return
         refocus_error = refocus_error or await self._still_in_front(cmd)
+        if cmd.verb == "el_type" and isinstance(cmd.args.get("element"), dict):
+            self.gate.fields.typed(cmd.args["element"])  # its next change is Reach's own
         changes0 = getattr(self.ring, "changes", None)  # counted, not timed: see _settle
         seq0 = getattr(self.ring, "seq", None)
         if refocus_error:
@@ -1428,6 +1439,8 @@ class Brain:
                     self._skip_stopped(cmd, timing, held)
                     return
         timing.dispatched_t = res.posted_t if res.posted_t is not None else self.clock.now()
+        if res.error is None and cmd.verb in ("card", "erase", "clear"):
+            self.notebook.sent(cmd, timing.dispatched_t)
         if moves_focus(cmd):
             self._note_focus_moved()
         if res.error is None:
@@ -1667,6 +1680,26 @@ class Brain:
         self._planned_held = set(self.gate.held)
         self._plan_app = await self.front_bundle()
         table = self.table
+        # Kessik: never send a screen that shows a denied app or a password prompt.
+        policy = kessik.AccessPolicy(self.cfg.full_access, list(self.cfg.allow_apps))
+        front = self._plan_app or (self.client_front() if self.client_front else None)
+        refusal = policy.frame_refusal(front, frame.meta.get("visible_apps"))
+        if refusal is None and not self.cfg.dry_run:
+            refusal = policy.check_app(front)
+        if refusal is not None:
+            self.killswitch.trigger(refusal)
+            self.print(f"  STOPPED: {refusal}")
+            self._log("kessik_refused", reason=refusal)
+            return 0, True
+        if table:
+            self.gate.fields.observe(table.elements.values())
+        if self.cfg.draw_visible and self.notebook.notes:
+            # Kessik notes: check each note sent last turn against this fresh capture.
+            for line in await asyncio.to_thread(self.notebook.verify, frame):
+                self.feedback.append(line)
+                self._log("note_check", result=line)
+        if self.notebook.last:
+            self.feedback.append(f"The last note made or changed is @{self.notebook.last}.")
         request_t = self.clock.now()
         obs_t = max(frame.t, frame.meta.get("verified_t", frame.t))
         # feedback clock: this request includes the frames that showed earlier effects

@@ -49,7 +49,7 @@ MODES = {"dry-run", "background", "drive", "guide"}
 GUIDE_HISTORY = 6  # earlier question/answer pairs a Guide follow-up sees
 # Planners with a local process to start before the first request (Codex's
 # app-server). HTTP providers already reuse one pooled connection.
-WARM_VENDORS = {"chatgpt", "codex"}
+WARM_VENDORS = {"chatgpt", "codex", "claude-code", "claude-plan"}
 TASK_HISTORY = 6  # earlier requests and how they ended, for follow-ups ("that game", "under that")
 HISTORY_TTL_S = 30 * 60  # an earlier task is context for half an hour
 MAX_MEMORY_CHARS = 2000
@@ -650,6 +650,9 @@ class Session:
                         f.meta.update(
                             {k: d[k] for k in ("display", "scale", "changed_rect", "region", "windows") if k in d}
                         )
+                        apps = d.get("visible_apps")
+                        if isinstance(apps, list) and all(isinstance(a, str) for a in apps):
+                            f.meta["visible_apps"] = apps[:200]
                         # When the pixels were captured (client clock). Only a
                         # real time at or before the frame's own `ts` counts:
                         # _settle trusts it to place the frame after an input.
@@ -895,6 +898,8 @@ class Session:
                 coordinate_space=cfg.coordinate_space,
                 language=cfg.stt_language,
                 guide=guide,
+                full_access=cfg.full_access,
+                allow_apps=list(cfg.allow_apps),
                 platform=self.platform,
                 app_client=not self.local,
                 background=self.mode == "background",
@@ -905,6 +910,8 @@ class Session:
                 draw_visible="draw.visible" in self.capabilities and not self.local,
             ),
         )
+        # Kessik deny list: the client's front app (client.state) is checked every turn.
+        b.client_front = lambda: self.state.get("frontmost_bundle")
         if planning and not self.local and self.mode == "background" and resolve_platform(self.platform) == "macos":
             b.hints.append(BACKGROUND_HINT)
         if planning and self.draw_notes:

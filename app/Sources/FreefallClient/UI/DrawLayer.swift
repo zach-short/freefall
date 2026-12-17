@@ -61,12 +61,15 @@ enum DrawMetrics {
         }
     }
 
-    static func cardSize(_ text: String, icon: String?) -> CGSize {
+    static func cardSize(_ text: String, icon: String?, size: Int? = nil) -> CGSize {
         // Padding 14 + 14 and a little slack (SwiftUI wraps a few points
         // earlier than NSString measures); the icon sits in the header.
         let extra: CGFloat = 28 + 8
-        let t = textSize(text, font: cardFont, width: cardWidth - extra)
-        return CGSize(width: min(cardWidth + 20, max(120, t.width + extra)), height: t.height + 22 + cardHeader)
+        let k = CGFloat(size ?? 0) / cardFont.pointSize
+        let font = size.map { NSFont.systemFont(ofSize: CGFloat($0), weight: .regular) } ?? cardFont
+        let width = size == nil ? cardWidth : min(640, cardWidth * max(1, k))
+        let t = textSize(text, font: font, width: width - extra)
+        return CGSize(width: min(width + 20, max(120, t.width + extra)), height: t.height + 22 + cardHeader)
     }
 
     static func answerEstimate(_ text: String) -> CGSize {
@@ -83,7 +86,7 @@ enum DrawMetrics {
                 : (item.onElement ? item.place.rect : CGRect(origin: item.place.anchor, size: .zero))
             return OverlayGeometry.placeCard(size: size, near: target, pointer: pointer, in: bounds)
         }
-        let size = cardSize(text, icon: item.spec.icon)
+        let size = cardSize(text, icon: item.spec.icon, size: item.spec.size)
         let a = item.place.anchor
         return OverlayGeometry.placeCard(size: size, near: CGRect(origin: a, size: .zero).insetBy(dx: -1, dy: -1),
                                          pointer: pointer, in: bounds, margin: 8, topInset: 8)
@@ -106,6 +109,12 @@ extension DrawItem {
     var color: Color {
         if let c = DrawColor.rgba(spec.color) { return Color(.sRGB, red: c.r, green: c.g, blue: c.b, opacity: c.a) }
         return Theme.Palette.canopy
+    }
+
+    /// A note's fill (`bg=`), nil for the default glass.
+    var fill: Color? {
+        guard let c = DrawColor.rgba(spec.bg) else { return nil }
+        return Color(.sRGB, red: c.r, green: c.g, blue: c.b, opacity: c.a)
     }
 
     var lineWidth: CGFloat {
@@ -201,7 +210,8 @@ struct DrawLayerContent: View {
                         AnswerCard(text: item.spec.text ?? "", icon: item.spec.icon, accent: item.color,
                                    onClose: { onDismiss(item.id) })
                     } else {
-                        NoteCard(text: item.spec.text ?? "", icon: item.spec.icon, accent: item.color)
+                        NoteCard(text: item.spec.text ?? "", icon: item.spec.icon, accent: item.color,
+                                 ink: item.spec.color == nil ? nil : item.color, fill: item.fill, size: item.spec.size)
                             .frame(width: r.width, alignment: .leading)
                     }
                 }
@@ -406,6 +416,9 @@ struct NoteCard: View {
     let text: String
     let icon: String?
     let accent: Color
+    var ink: Color? = nil
+    var fill: Color? = nil
+    var size: Int? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
@@ -413,7 +426,8 @@ struct NoteCard: View {
                 Text("Freefall").font(Theme.Typography.caption).foregroundStyle(Theme.Palette.ink2)
             }
             .frame(height: DrawMetrics.cardHeader - 4)
-            Text(text).font(Font(DrawMetrics.cardFont)).foregroundStyle(Theme.Palette.ink)
+            Text(text).font(size.map { .system(size: CGFloat($0)) } ?? Font(DrawMetrics.cardFont))
+                .foregroundStyle(ink ?? Theme.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -422,6 +436,9 @@ struct NoteCard: View {
         .padding(.vertical, 11)
         .overlay(alignment: .leading) {
             RoundedRectangle(cornerRadius: 2).fill(accent).frame(width: 3).padding(.vertical, 8).padding(.leading, 4)
+        }
+        .background {
+            if let fill { RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(fill) }
         }
         .floatingSurface(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
     }

@@ -15,6 +15,14 @@ import Testing
         return nil
     }
 
+    @Test func kessikNoteOptionsParse() {
+        let d = spec(#"card 30 30 "Watch" @n1 keep color=red bg=green size=20 layer=back"#)
+        #expect(d?.bg == "green" && d?.size == 20 && d?.layer == "back" && d?.color == "red" && d?.id == "n1")
+        #expect(rejected(#"card 30 30 "x" size=99"#)?.hasPrefix("size must be") == true)
+        #expect(rejected(#"card 30 30 "x" bg=nope"#)?.hasPrefix("unknown bg") == true)
+        #expect(rejected(#"box 1 1 5 5 bg=green"#) != nil)  // bg is a note option only
+    }
+
     @Test func everyShapeParses() {
         #expect(spec(#"box 10 10 50 20 "Save" @s color=red keep"#)
             == DrawSpec(shape: .box, nums: [10, 10, 50, 20], text: "Save", id: "s", color: "red", keep: true))

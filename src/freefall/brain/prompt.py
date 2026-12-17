@@ -100,6 +100,8 @@ arrow X1 Y1 X2 Y2 "label"                 (a curved arrow to the second point)
 step K X Y "label"                        (numbered badge K)
 label X Y "text"                          (a short tag)
 erase @id | clear                         (remove a named drawing, or all)
+card X Y "text" @id keep                  (a note the user asked for; X Y is the point it is about, read from the screenshot)
+  Note options: color=red (text and accent), bg=green (fill), size=18 (text points, 10-40), layer=back or layer=front (puts all drawings behind or in front of other windows; front is the default). The user can also drag a note. The same @id updates the note: write the whole line again with every option it should keep and the new ones. erase @id removes it. "It", "that note" and "the note" mean the last note you made or changed. After a note line, do not write done in the same turn: the next screenshot is checked and the result comes back as feedback; write done only once the note is seen as asked.
 answer "text"                             (a written answer card: full detail, \\n for new lines, ## headings, 1. steps, - lists)
 - Just before a step the user should see coming (sending, deleting, a hard-to-find control), box or arrow its target with a 1-3 word label, then act.
 - When the user asks a question instead of giving a task, write the answer in full with answer "...", then done.
@@ -176,7 +178,7 @@ circle X Y R              (draw a circle of radius R around X Y; ellipse X Y W H
 arrow X1 Y1 X2 Y2 "label" (a curved arrow from the first point to the second)
 step K X Y "label"        (numbered badge K, for the K-th step)
 label X Y "text"          (a short tag next to X Y)
-card X Y "text"           (a small glass note)
+card X Y "text"           (a small glass note; bg=green fill, size=18 text points, color=red text)
 line X1 Y1 X2 Y2          stroke X1 Y1 X2 Y2 X3 Y3 ...   (a straight line, a smooth freehand path)
 pen X Y DX DY DX DY ...   (draw by hand from X Y, each move relative; marker ... is a wide highlighter)
 erase @id                 clear      (remove one named drawing, or all of them)
