@@ -159,7 +159,11 @@ public final class BrainProcess {
         p.executableURL = URL(fileURLWithPath: cmd.executable)
         p.arguments = cmd.arguments
         let token = BrainLaunch.newOwnerToken()
-        p.environment = BrainLaunch.childEnvironment(base: baseEnvironment, keys: keys, ownerToken: token)
+        var env = BrainLaunch.childEnvironment(base: baseEnvironment, keys: keys, ownerToken: token)
+        // The speech model program that ships inside the app (Parakeet through FluidAudio).
+        let parakeet = bundlePath + "/Contents/Resources/reach-parakeet"
+        if FileManager.default.isExecutableFile(atPath: parakeet) { env["FREEFALL_PARAKEET_BIN"] = parakeet }
+        p.environment = env
         let log = logURL
         // Owner-only log (0600): it never holds keys, but it holds what the brain said.
         FileManager.default.createFile(atPath: log.path, contents: nil, attributes: [.posixPermissions: 0o600])

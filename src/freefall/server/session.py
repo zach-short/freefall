@@ -471,6 +471,15 @@ class Session:
         else:
             await self.emit("computer.label.updated", label=self.status)
 
+    def _speech_key(self):
+        """The speech model to load: the first one of the spec that can run."""
+        from ..audio.stt import MANAGED
+
+        for key in MANAGED.get(split_spec(self.cfg.stt)[0], ()):
+            if local_models.missing_reason(key) is None:
+                return key
+        return None
+
     def warm_local(self):
         """Voice is starting: load the local models during the user's speech so
         the answer does not wait for them. Anything missing is reported by the
@@ -479,11 +488,11 @@ class Session:
             return
         keys = []
         for vendor, key in (
-            (split_spec(self.cfg.stt)[0], "whisper"),
+            (split_spec(self.cfg.stt)[0], self._speech_key()),
             (split_spec(self.cfg.provider)[0], "holo4"),
             *((v, k) for v, k in local_models.keys_of(self.cfg.decider)),
         ):
-            if {"local-whisper": "whisper", "holo4": "holo4", "mlx": "qwen"}.get(vendor) == key and key not in keys:
+            if key and {"local-whisper": "whisper", "local-speech": key, "local-parakeet": "parakeet", "holo4": "holo4", "mlx": "qwen"}.get(vendor) == key and key not in keys:
                 keys.append(key)
         if keys:
             self._warm_local = asyncio.create_task(self._warm_local_models(keys))

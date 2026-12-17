@@ -46,7 +46,9 @@ def fake_servers(monkeypatch):
     monkeypatch.setattr(
         local_models,
         "command_for",
-        lambda spec, port: [sys.executable, FAKE, {"llama": "llama", "mlx": "mlx", "whisper": "whisper"}[spec.kind], str(port)],
+        lambda spec, port: [
+            sys.executable, FAKE, {"llama": "llama", "mlx": "mlx", "whisper": "whisper", "parakeet": "whisper"}[spec.kind], str(port)
+        ],
     )
     monkeypatch.setattr(local_models, "_servers", {})
     yield

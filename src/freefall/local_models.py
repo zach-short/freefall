@@ -4,7 +4,8 @@ Each model is served by a small program that listens on 127.0.0.1 only:
 
   holo4     llama-server (llama.cpp) with the Holo4 GGUF and its vision projector
   qwen      mlx_lm.server from this venv, the Qwen3.5 9B MLX model (second opinion)
-  whisper   whisper-server (whisper.cpp), large-v3-turbo (speech to text)
+  parakeet  reach-parakeet (FluidAudio, Core ML on the Neural Engine), Parakeet TDT 0.6B v3 (speech to text)
+  whisper   whisper-server (whisper.cpp), large-v3-turbo (speech to text, the fallback)
 
 A server starts on the first call that needs it, on a private port that the
 operating system picks, and later calls reuse it. `shutdown_all` (also run at
@@ -36,6 +37,7 @@ import httpx
 MODELS_ENV = "FREEFALL_LOCAL_MODELS_DIR"
 WHISPER_ENV = "FREEFALL_WHISPER_MODEL"
 LLAMA_ENV = "FREEFALL_LLAMA_SERVER"
+PARAKEET_ENV = "FREEFALL_PARAKEET_BIN"  # set by Freefall.app to the reach-parakeet inside the bundle
 LOADING_LABEL = "Loading the local model"
 LOOPBACK = "127.0.0.1"
 
@@ -81,6 +83,15 @@ CATALOG: dict[str, ModelSpec] = {
         ready_path="/v1/models",
         ready_timeout_s=300.0,
     ),
+    "parakeet": ModelSpec(
+        "parakeet",
+        "Parakeet",
+        "parakeet",
+        "parakeet-tdt-0.6b-v3-coreml",
+        ("Encoder.mlmodelc", "Decoder.mlmodelc", "Preprocessor.mlmodelc", "parakeet_v3_vocab.json"),
+        ready_path="/",
+        ready_timeout_s=300.0,  # the first load compiles for the Neural Engine
+    ),
     "whisper": ModelSpec("whisper", "Whisper", "whisper", "", (), ready_path="/", ready_timeout_s=120.0),
 }
 
@@ -101,7 +112,7 @@ def missing_reason(key: str) -> str | None:
             return "whisper-server is not installed, so Reach cannot hear you. Install whisper-cpp or type your request."
         return None
     folder = models_dir() / spec.folder
-    if not folder.is_dir() or any(not (folder / name).is_file() for name in spec.files):
+    if not folder.is_dir() or any(not (folder / name).exists() for name in spec.files):
         return f"The local {spec.label} model is not downloaded to {folder}, and no cloud key is set, so Reach cannot do this job."
     if _incomplete(folder):
         return f"The local {spec.label} model is still downloading, so Reach cannot use it yet."
@@ -115,6 +126,12 @@ def binary_for(spec: ModelSpec) -> list[str] | None:
     if spec.kind == "llama":
         path = os.environ.get(LLAMA_ENV) or shutil.which("llama-server") or "/opt/homebrew/bin/llama-server"
         return [path] if os.access(path, os.X_OK) else None
+    if spec.kind == "parakeet":
+        here = Path(__file__).resolve().parents[2] / "app" / "Tools" / "reach-parakeet" / ".build" / "release" / "reach-parakeet"
+        for path in (os.environ.get(PARAKEET_ENV), str(here), str(models_dir() / "bin" / "reach-parakeet")):
+            if path and os.access(path, os.X_OK):
+                return [path]
+        return None
     if spec.kind == "whisper":
         path = shutil.which("whisper-server") or "/opt/homebrew/bin/whisper-server"
         return [path] if os.access(path, os.X_OK) else None
@@ -166,6 +183,8 @@ def command_for(spec: ModelSpec, port: int) -> list[str]:
             "--chat-template-args", '{"enable_thinking": false}',
             *spec.extra,
         ]  # fmt: skip
+    if spec.kind == "parakeet":
+        return prefix + [str(folder), str(port)]
     return prefix + ["-m", str(whisper_model_path()), "--host", LOOPBACK, "--port", str(port), "--inference-path", "/v1/audio/transcriptions", "-nt", *spec.extra]  # fmt: skip
 
 

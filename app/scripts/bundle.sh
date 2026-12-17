@@ -56,7 +56,7 @@ swift build -c "$CONFIG" --product freefall-client
 BIN="$(swift build -c "$CONFIG" --show-bin-path)"
 
 make_app() {
-  name="$1"; exe="$2"; plist="$3"; ents="$4"; icon="${5:-}"
+  name="$1"; exe="$2"; plist="$3"; ents="$4"; icon="${5:-}"; helper="${6:-}"
   app="$OUT/$name.app"
   rm -rf "$app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -64,6 +64,15 @@ make_app() {
   cp "$plist" "$app/Contents/Info.plist"
   if [ -n "$icon" ]; then
     cp "$icon" "$app/Contents/Resources/$(basename "$icon")"
+  fi
+  if [ -n "$helper" ]; then
+    # A helper program inside the app, signed first so the app's seal covers it.
+    cp "$helper" "$app/Contents/Resources/$(basename "$helper")"
+    if [ -n "$SIGN_ID" ]; then
+      sign --force --options runtime "$TIMESTAMP" --sign "$SIGN_ID" "$app/Contents/Resources/$(basename "$helper")"
+    else
+      codesign --force --options runtime --sign - "$app/Contents/Resources/$(basename "$helper")"
+    fi
   fi
   printf 'APPL????' > "$app/Contents/PkgInfo"
   if [ -n "$SIGN_ID" ]; then
@@ -75,8 +84,18 @@ make_app() {
   echo "    built $app ($(codesign -dv "$app" 2>&1 | grep -E '^(Identifier|Signature)' | tr '\n' ' '))"
 }
 
+# Reach's speech model program (Parakeet through FluidAudio), built in its own package
+# and placed in Freefall.app/Contents/Resources. A failed build leaves it out: the
+# brain then falls back to whisper.cpp for speech.
+PARAKEET=""
+if (cd Tools/reach-parakeet && swift build -c release >/dev/null 2>&1); then
+  PARAKEET="Tools/reach-parakeet/.build/release/reach-parakeet"
+else
+  echo "    note: reach-parakeet did not build; Freefall.app falls back to whisper.cpp for speech"
+fi
+
 mkdir -p "$OUT"
-make_app "Freefall" FreefallApp Resources/Freefall-Info.plist Resources/Freefall.entitlements Resources/AppIcon.icns
+make_app "Freefall" FreefallApp Resources/Freefall-Info.plist Resources/Freefall.entitlements Resources/AppIcon.icns "$PARAKEET"
 make_app "FixtureApp" FixtureApp Resources/FixtureApp-Info.plist Resources/FixtureApp.entitlements
 # Headless client next to the apps, same signature.
 cp "$BIN/freefall-client" "$OUT/freefall-client"

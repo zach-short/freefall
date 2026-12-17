@@ -36,6 +36,12 @@ from .local_speech import LocalSpeechError, LocalTranscription, is_local
 
 LOCAL_VENDOR = "whisper-local"
 MANAGED_VENDOR = "local-whisper"  # whisper-server that Reach starts itself (local_models.py)
+# Speech models Reach starts itself, in the order tried: the spec -> catalog keys.
+MANAGED = {
+    "local-speech": ("parakeet", "whisper"),  # Parakeet on the Neural Engine, else Whisper
+    "local-parakeet": ("parakeet",),
+    "local-whisper": ("whisper",),
+}
 LOCAL_RATE = 16000  # what Whisper models take; resampling here keeps the server simple
 LOCAL_DEFAULT_MODEL = "whisper-1"  # whisper.cpp ignores the name; faster-whisper servers want a real one
 
@@ -308,17 +314,29 @@ class LocalWhisper(OpenAITranscription):
 
 
 class ManagedWhisper(LocalWhisper):
-    """LocalWhisper on a whisper-server that Reach starts on a private
-    127.0.0.1 port at the first request and stops when it quits."""
+    """LocalWhisper on a speech server that Reach starts on a private 127.0.0.1
+    port at the first request and stops when it quits: Parakeet when it is
+    installed, else whisper.cpp (`local-speech`), or one of them by name."""
 
-    def __init__(self, model: str, language: str = "", timeout_s: float = 120.0):
+    def __init__(self, model: str, language: str = "", timeout_s: float = 120.0, vendor: str = "local-whisper"):
         super().__init__(model, "http://127.0.0.1:1/v1", language, timeout_s)
-        self.name = f"{MANAGED_VENDOR}:{self.model}"
+        self.managed = vendor
+        self.name = f"{vendor}:{self.model}"
+        self.using = ""  # the catalog key in use: parakeet | whisper
 
     async def warm(self) -> None:
         from .. import local_models
 
-        self.base_url = loopback_url(await local_models.server("whisper").ensure() + "/v1")
+        problems = []
+        for key in MANAGED[self.managed]:
+            reason = local_models.missing_reason(key)
+            if reason:
+                problems.append(reason)
+                continue
+            self.base_url = loopback_url(await local_models.server(key).ensure() + "/v1")
+            self.using = key
+            return
+        raise local_models.LocalModelMissing(problems[-1] if problems else "No local speech model is installed.")
 
     async def transcribe(self, pcm: bytes, rate: int) -> str:
         from .. import local_models
@@ -423,7 +441,7 @@ def voice_stays_local(config: Config) -> bool:
     """True when speech-to-text is the loopback Whisper server or a speech
     model the brain runs itself ("Voice stays on this Mac"). Live mode, which
     streams the mic to its model, is refused then."""
-    return split_spec(config.stt)[0] in (LOCAL_VENDOR, MANAGED_VENDOR) or is_local(config.stt)
+    return split_spec(config.stt)[0] in (LOCAL_VENDOR, *MANAGED) or is_local(config.stt)
 
 
 def make_stt(spec: str, config: Config) -> STT:
@@ -431,8 +449,8 @@ def make_stt(spec: str, config: Config) -> STT:
     language = getattr(config, "stt_language", "")
     if vendor == "fake":
         return FakeSTT(model)
-    if vendor == MANAGED_VENDOR:
-        return ManagedWhisper(model, language)
+    if vendor in MANAGED:
+        return ManagedWhisper(model, language, vendor=vendor)
     if vendor == LOCAL_VENDOR:
         return LocalWhisper(model, config.base_url_unchecked(LOCAL_VENDOR), language)
     if vendor in {"openai", "groq", "openai-compatible"}:

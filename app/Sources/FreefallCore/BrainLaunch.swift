@@ -288,8 +288,8 @@ public enum BrainLaunch {
             self.model = model
         }
 
-        /// The brain's own whisper.cpp server on a private port (local_models.py).
-        public static let localSTT = "local-whisper"
+        /// The brain's own speech server on a private port: Parakeet, else whisper.cpp (local_models.py).
+        public static let localSTT = "local-speech"
         public static let cloudSTT = "openai:gpt-4o-mini-transcribe"
         /// A Whisper server you run yourself (spec `whisper-local`).
         public static let localURL = "http://127.0.0.1:8178/v1"

@@ -258,7 +258,7 @@ class Config:
     dexter_allow_cleartext: bool = False
 
     # voice
-    stt: str = "local-whisper"  # whisper.cpp that Reach starts itself; the audio stays on this Mac
+    stt: str = "local-speech"  # Parakeet (else whisper.cpp) that Reach starts itself; the audio stays on this Mac
     # Spoken language as an ISO 639-1 code ("es", "fr", "pt-BR" -> "pt"); ""
     # = detect. Sent to the transcription call and named in the planner prompt.
     stt_language: str = ""

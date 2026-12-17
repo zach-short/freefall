@@ -172,19 +172,19 @@ import Testing
             install: nil, bundlePath: app, uvCandidates: [], host: "127.0.0.1", port: 8765, providerSpec: "fake:demo",
             extraArguments: BrainLaunch.Voice(local: true, language: "es").serveArguments, exists: { $0 == bundled })
         #expect(cmd.bundled && Array(cmd.arguments.prefix(3)) == ["-I", "-B", "-u"])
-        #expect(Array(cmd.arguments.suffix(4)) == ["--stt", "local-whisper", "--stt-language", "es"])
+        #expect(Array(cmd.arguments.suffix(4)) == ["--stt", "local-speech", "--stt-language", "es"])
     }
 
     @Test func voiceSettingsBecomeServeArguments() throws {
         // Speech stays on this Mac unless the person turns that off.
-        #expect(BrainLaunch.Voice().serveArguments == ["--stt", "local-whisper"])
+        #expect(BrainLaunch.Voice().serveArguments == ["--stt", "local-speech"])
         #expect(BrainLaunch.Voice(local: false).serveArguments == ["--stt", "openai:gpt-4o-mini-transcribe"])
         #expect(BrainLaunch.Voice(local: true, language: "es").serveArguments
-            == ["--stt", "local-whisper", "--stt-language", "es"])
-        #expect(BrainLaunch.Voice(language: "ja").serveArguments == ["--stt", "local-whisper", "--stt-language", "ja"])
+            == ["--stt", "local-speech", "--stt-language", "es"])
+        #expect(BrainLaunch.Voice(language: "ja").serveArguments == ["--stt", "local-speech", "--stt-language", "ja"])
         // A stored value that is not a known code never reaches the command line.
-        #expect(BrainLaunch.Voice(language: "--provider").serveArguments == ["--stt", "local-whisper"])
-        #expect(BrainLaunch.Voice(language: "xx").serveArguments == ["--stt", "local-whisper"])
+        #expect(BrainLaunch.Voice(language: "--provider").serveArguments == ["--stt", "local-speech"])
+        #expect(BrainLaunch.Voice(language: "xx").serveArguments == ["--stt", "local-speech"])
         // The cloud fallback is a flag only when the person turned it on.
         #expect(!BrainLaunch.Voice().serveArguments.contains("--cloud-fallback"))
         #expect(BrainLaunch.Voice(cloudFallback: true).serveArguments.suffix(1) == ["--cloud-fallback"])
@@ -196,7 +196,7 @@ import Testing
             host: "127.0.0.1", port: 8765, providerSpec: "fake:demo",
             extraArguments: BrainLaunch.Voice(local: true, language: "fr").serveArguments,
             exists: { ["/x/.venv/bin/python", "/x/pyproject.toml"].contains($0) })
-        #expect(Array(cmd.arguments.suffix(4)) == ["--stt", "local-whisper", "--stt-language", "fr"])
+        #expect(Array(cmd.arguments.suffix(4)) == ["--stt", "local-speech", "--stt-language", "fr"])
     }
 
     @Test func disclosureSaysVoiceStaysLocalOnlyWhenTheBrainReportsIt() throws {

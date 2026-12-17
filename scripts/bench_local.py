@@ -198,7 +198,7 @@ async def timing(out: Path, cloud: bool) -> None:
         t = time.perf_counter()
         texts.append(await stt.transcribe(pcm, rate))
         st.append(time.perf_counter() - t)
-    result["stt_whisper_large_v3_turbo"] = {"load_s": round(sload, 2), "audio_s": round(seconds, 2), "total_s": med(st),
+    result[f"stt_{stt.using}"] = {"load_s": round(sload, 2), "audio_s": round(seconds, 2), "total_s": med(st),
                                             "runs": [round(x, 2) for x in st], "heard": texts[0]}
     if cloud:
         agy = get_provider("antigravity:gemini-4-neon-low", cfg)
@@ -255,7 +255,7 @@ async def memory(out: Path) -> None:
     with wave.open(str(ROOT / "tests" / "fixtures" / "voice" / "en_open_type.wav")) as w:
         await stt.transcribe(w.readframes(w.getnframes()), w.getframerate())
     per = {}
-    for key in ("holo4", "qwen", "whisper"):
+    for key in ("holo4", "qwen", stt.using):
         srv = local_models.server(key)
         per[key] = round(footprint_mb(srv.proc.pid), 0)
     page = subprocess.run(["vm_stat"], capture_output=True, text=True).stdout
