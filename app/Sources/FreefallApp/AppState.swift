@@ -400,15 +400,21 @@ final class AppState: ObservableObject {
         brainURL = d.string(forKey: "brainURL") ?? Freefall.defaultBrainURL
         // Builds before the local default saved Demo (or a cloud model) on a first run
         // with no key. Move a saved Demo to the local model once; a later Demo pick stays.
+        // A property observer does not run in init, so the move is written to defaults
+        // here. The flag name changed because the first version set the flag without
+        // saving the move.
         let savedProvider = d.string(forKey: "provider")
-        if savedProvider == "Demo" && !d.bool(forKey: "localDefaultApplied") {
+        if savedProvider == "Demo" && !d.bool(forKey: "localDefaultSaved") {
             provider = BrainLaunch.localProviderName
             model = BrainLaunch.localModel
+            d.set(BrainLaunch.localProviderName, forKey: "provider")
+            d.set(BrainLaunch.localModel, forKey: "model")
         } else {
             provider = savedProvider ?? BrainLaunch.localProviderName
             model = d.string(forKey: "model") ?? BrainLaunch.localModel
         }
-        d.set(true, forKey: "localDefaultApplied")
+        d.set(true, forKey: "localDefaultSaved")
+        d.removeObject(forKey: "localDefaultApplied")
         driveConsent = d.bool(forKey: "driveConsent")
         confirmRisky = d.object(forKey: "confirmRisky") as? Bool ?? true
         let storedCountdown = d.object(forKey: "countdown") as? Int ?? 3
