@@ -16,13 +16,27 @@ public final class DrawingStore: ObservableObject {
     var elements: [String: AXNode] = [:]
     /// What the brain should hear: cleared, dismissed, moved, paused.
     public var onEvent: ((DrawEvent) -> Void)?
-    /// The drawing layer is over other windows (default) or behind them.
-    /// Set by a card's `layer=`, the drawing menu or the layer shortcut.
-    @Published public var front = true
 
     public init() {}
 
     public var items: [DrawItem] { board.items }
+
+    public func items(inFront: Bool) -> [DrawItem] { board.items(inFront: inFront) }
+
+    public func isInFront(id: String) -> Bool {
+        board.items.first(where: { $0.id == id })?.inFront ?? true
+    }
+
+    /// Move one note card behind or in front of other windows without affecting other drawings.
+    @discardableResult
+    public func setLayer(id: String, front: Bool) -> Bool {
+        board.setLayer(id: id, front: front)
+    }
+
+    /// Move every note card behind or in front of other windows (global layer shortcuts).
+    public func setAllNotesLayer(front: Bool) {
+        board.setAllNotesLayer(front: front)
+    }
 
     /// Add a drawing. Throws `draw_limit` (too many kept or on screen) or `draw_paused`.
     public func add(_ item: DrawItem, element: AXNode? = nil) throws {
@@ -30,7 +44,6 @@ public final class DrawingStore: ObservableObject {
         let evicted = try board.add(item)
         for id in evicted { forget(id) }
         if let element { elements[item.id] = element }
-        if let l = item.spec.layer { front = l == "front" }
         now = BuddyModel.now
     }
 
@@ -214,13 +227,15 @@ enum DrawHitTest {
 /// events only while the pointer is on a drawing.
 final class DrawPanel: NSPanel {
     let display: DisplayGeometry
+    let inFront: Bool
     weak var controller: DrawOverlayController?
 
-    init(display d: DisplayGeometry, mainHeight: Double) {
+    init(display d: DisplayGeometry, mainHeight: Double, inFront: Bool = true) {
         display = d
+        self.inFront = inFront
         let frame = OverlayGeometry.appKitFrame(of: d, mainHeight: mainHeight)
         super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue - 1)
+        level = inFront ? DrawOverlayController.frontLevel : .normal
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
@@ -255,7 +270,9 @@ final class FirstClickHostingView<V: View>: NSHostingView<V> {
 /// windows are the drawing layer.
 public final class DrawOverlayController {
     public let store: DrawingStore
-    var panels: [DrawPanel] = []
+    var frontPanels: [DrawPanel] = []
+    var backPanels: [DrawPanel] = []
+    var allPanels: [DrawPanel] { frontPanels + backPanels }
     var displays: [DisplayGeometry] = []
     var lastTrack: Double = 0
     var windowOrigins: [UInt32: CGPoint] = [:]
@@ -269,11 +286,11 @@ public final class DrawOverlayController {
 
     public init(store: DrawingStore = DrawingStore()) { self.store = store }
 
-    public var windowNumbers: [UInt32] { panels.map { UInt32($0.windowNumber) } }
+    public var windowNumbers: [UInt32] { allPanels.map { UInt32($0.windowNumber) } }
 
     public func setVisibleToModel(_ on: Bool) {
         visibleToModel = on
-        panels.forEach { $0.sharingType = on ? .readOnly : .none }
+        allPanels.forEach { $0.sharingType = on ? .readOnly : .none }
         publish()
     }
 
@@ -285,45 +302,56 @@ public final class DrawOverlayController {
     public func show() { rebuild() }
 
     public func hide() {
-        panels.forEach { $0.orderOut(nil) }
+        allPanels.forEach { $0.orderOut(nil) }
         OwnWindows.setTakingClicks([], source: "drawings")
     }
 
     func rebuild() {
-        for p in panels {
+        for p in allPanels {
             p.orderOut(nil)
             OwnWindows.set(p.windowNumber, ignoresMouseEvents: false)
         }
         displays = Displays.all()
         let mainH = CGDisplayBounds(CGMainDisplayID()).height
-        panels = displays.map { d in
-            let p = DrawPanel(display: d, mainHeight: mainH)
+        func makePanel(_ d: DisplayGeometry, inFront: Bool) -> DrawPanel {
+            let p = DrawPanel(display: d, mainHeight: mainH, inFront: inFront)
             p.controller = self
             p.sharingType = visibleToModel ? .readOnly : .none
             p.contentView = FirstClickHostingView(rootView: DrawLayerView(store: store, bounds: OverlayGeometry.frame(of: d),
-                                                                          controller: self))
-            p.orderFrontRegardless()
+                                                                          inFront: inFront, controller: self))
+            if inFront { p.orderFrontRegardless() } else { p.orderBack(nil) }
             OwnWindows.set(p.windowNumber, ignoresMouseEvents: true)
             return p
         }
+        frontPanels = displays.map { makePanel($0, inFront: true) }
+        backPanels = displays.map { makePanel($0, inFront: false) }
         publish()
     }
 
     static let frontLevel = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue - 1)
 
-    /// Front: one level under the Stop pill. Back: a normal window ordered
-    /// behind the others. Stop (the pill, Esc twice) is never covered.
-    func applyLayer() {
-        let want = store.front ? Self.frontLevel : .normal
-        for p in panels where p.level != want {
-            p.level = want
-            if store.front { p.orderFrontRegardless() } else { p.orderBack(nil) }
-        }
+    /// Move one note behind or in front of other windows without changing other drawings.
+    public func setLayer(id: String, front: Bool) {
+        guard store.setLayer(id: id, front: front) else { return }
+        orderLayer(front: front)
+    }
+
+    /// Move all notes behind or in front of other windows (global layer shortcut).
+    public func setAllNotesLayer(front: Bool) {
+        store.setAllNotesLayer(front: front)
+        orderLayer(front: front)
     }
 
     public func setLayer(front: Bool) {
-        store.front = front
-        applyLayer()
+        setAllNotesLayer(front: front)
+    }
+
+    private func orderLayer(front: Bool) {
+        if front {
+            frontPanels.forEach { $0.orderFrontRegardless() }
+        } else {
+            backPanels.forEach { $0.orderBack(nil) }
+        }
     }
 
     /// Drag a note card by any point on it. Returns after the mouse goes up.
@@ -345,19 +373,27 @@ public final class DrawOverlayController {
     func step(pointer: CGPoint, now t: Double) {
         store.tick(t)
         let items = store.items
-        let hit = items.isEmpty ? nil : DrawHitTest.hit(pointer, items: items, cards: store.cardFrames, hover: store.hover,
-                                                        time: t, bounds: bounds(for:))
+        let frontItems = store.items(inFront: true)
+        let backItems = store.items(inFront: false)
+        let frontHit = frontItems.isEmpty ? nil : DrawHitTest.hit(pointer, items: frontItems, cards: store.cardFrames,
+                                                                  hover: store.hover, time: t, bounds: bounds(for:))
+        let backHit = backItems.isEmpty ? nil : DrawHitTest.hit(pointer, items: backItems, cards: store.cardFrames,
+                                                                hover: store.hover, time: t, bounds: bounds(for:))
+        let hit = frontHit ?? backHit
         let hover: String? = { if case .shape(let i)? = hit { return i }; if case .close(let i)? = hit { return i }; return nil }()
         if hover != store.hover { store.hover = hover }
-        applyLayer()
-        let interactive = hit != nil
-        for p in panels {
-            let on = interactive && OverlayGeometry.frame(of: p.display).contains(pointer)
+        for p in frontPanels {
+            let on = frontHit != nil && OverlayGeometry.frame(of: p.display).contains(pointer)
             if p.ignoresMouseEvents == on { p.ignoresMouseEvents = !on }
         }
-        // Drive mode treats these as windows on top (OwnWindows).
-        var rects = Array(store.cardFrames.values)
-        if let h = store.hover, let it = items.first(where: { $0.id == h }) {
+        for p in backPanels {
+            let on = backHit != nil && OverlayGeometry.frame(of: p.display).contains(pointer)
+            if p.ignoresMouseEvents == on { p.ignoresMouseEvents = !on }
+        }
+        // Drive mode treats front drawings as windows on top (OwnWindows).
+        let frontCardIDs = Set(frontItems.filter(\.isCard).map(\.id))
+        var rects = store.cardFrames.filter { frontCardIDs.contains($0.key) }.map(\.value)
+        if let h = store.hover, let it = frontItems.first(where: { $0.id == h }) {
             rects.append(DrawMetrics.closeRect(for: it))
             rects += DrawHitTest.solids(it, bounds: bounds(for: it.place.anchor))
         }
@@ -376,14 +412,15 @@ public final class DrawOverlayController {
             return false
         }
         let p = Displays.pointer
-        guard let hit = DrawHitTest.hit(p, items: store.items, cards: store.cardFrames, hover: store.hover, time: store.now,
+        let layerItems = store.items(inFront: panel.inFront)
+        guard let hit = DrawHitTest.hit(p, items: layerItems, cards: store.cardFrames, hover: store.hover, time: store.now,
                                         bounds: bounds(for:)) else { return false }
         let right = e.type == .rightMouseDown || e.modifierFlags.contains(.control)
         switch hit {
         case .card:
             if right { menu(for: hit.id, event: e, in: panel); return true }
             // Notes move by dragging. The answer card keeps its own buttons.
-            if store.items.first(where: { $0.id == hit.id })?.spec.shape == .card {
+            if layerItems.first(where: { $0.id == hit.id })?.spec.shape == .card {
                 drag(hit.id, from: p, in: panel)
                 return true
             }
@@ -398,17 +435,20 @@ public final class DrawOverlayController {
     }
 
     func menu(for id: String, event: NSEvent, in panel: DrawPanel) {
+        let item = store.items.first(where: { $0.id == id })
         let m = NSMenu(title: "Drawing")
         m.addItem(BlockMenuItem("Erase this drawing") { [weak self] in self?.store.dismiss(id: id) })
-        if let w = store.items.first(where: { $0.id == id })?.window {
+        if let w = item?.window {
             m.addItem(BlockMenuItem("Erase drawings in this window") { [weak self] in self?.store.dismiss(window: w, byUser: true) })
         }
         m.addItem(BlockMenuItem("Erase all drawings") { [weak self] in self?.store.clear(byUser: true) })
-        m.addItem(.separator())
-        if store.front {
-            m.addItem(BlockMenuItem("Send drawings to back") { [weak self] in self?.setLayer(front: false) })
-        } else {
-            m.addItem(BlockMenuItem("Bring drawings to front") { [weak self] in self?.setLayer(front: true) })
+        if item?.spec.shape == .card {
+            m.addItem(.separator())
+            if store.isInFront(id: id) {
+                m.addItem(BlockMenuItem("Send this note to back") { [weak self] in self?.setLayer(id: id, front: false) })
+            } else {
+                m.addItem(BlockMenuItem("Bring this note to front") { [weak self] in self?.setLayer(id: id, front: true) })
+            }
         }
         if let v = panel.contentView { NSMenu.popUpContextMenu(m, with: event, for: v) }
     }
@@ -499,10 +539,11 @@ public final class DrawOverlayController {
 struct DrawLayerView: View {
     @ObservedObject var store: DrawingStore
     let bounds: CGRect
+    let inFront: Bool
     weak var controller: DrawOverlayController?
 
     var body: some View {
-        DrawLayerContent(items: store.items.filter { touches($0) }, time: store.now, bounds: bounds, hover: store.hover,
+        DrawLayerContent(items: store.items(inFront: inFront).filter { touches($0) }, time: store.now, bounds: bounds, hover: store.hover,
                          pointer: Displays.pointer,
                          onDismiss: { [weak store] id in store?.dismiss(id: id) },
                          onCardFrame: { [weak store] id, r in store?.cardFrames[id] = r })

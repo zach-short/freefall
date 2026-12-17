@@ -271,11 +271,14 @@ public struct DrawItem: Identifiable, Equatable, Sendable {
     public var window: UInt32?
     /// Follows an accessibility element (the client re-reads its frame).
     public var onElement = false
+    /// Whether this item sits in front of other windows (default) or behind them.
+    /// Only note cards can be sent to the back; other shapes always stay in front.
+    public var inFront = true
     public var name: String? { spec.id }
     public var keep: Bool { until == .infinity }
 
     public init(id: String = UUID().uuidString, spec: DrawSpec, place: DrawPlacement, start: Double, life: Double = DrawLimits.life,
-                drawTime: Double = 0.45, window: UInt32? = nil, onElement: Bool = false) {
+                drawTime: Double = 0.45, window: UInt32? = nil, onElement: Bool = false, inFront: Bool? = nil) {
         self.id = id
         self.spec = spec
         self.place = place
@@ -284,6 +287,11 @@ public struct DrawItem: Identifiable, Equatable, Sendable {
         self.drawTime = drawTime
         self.window = window
         self.onElement = onElement
+        if spec.shape == .card {
+            self.inFront = inFront ?? (spec.layer != "back")
+        } else {
+            self.inFront = true
+        }
     }
 
     public static let fadeIn = 0.15, fadeOut = 0.8
@@ -325,7 +333,12 @@ public struct DrawBoard: Equatable, Sendable {
         if let name = item.name, let i = items.firstIndex(where: { $0.name == name }) {
             let wasKept = items[i].keep
             if item.keep && !wasKept && kept >= maxKept { throw DrawError.limit("draw_limit: at most \(maxKept) kept drawings") }
-            items[i] = item
+            var replacement = item
+            // Updating a note without specifying layer= keeps its current layer.
+            if replacement.spec.shape == .card && replacement.spec.layer == nil && items[i].spec.shape == .card {
+                replacement.inFront = items[i].inFront
+            }
+            items[i] = replacement
             return []
         }
         if item.keep && kept >= maxKept { throw DrawError.limit("draw_limit: at most \(maxKept) kept drawings; erase some first") }
@@ -392,6 +405,38 @@ public struct DrawBoard: Equatable, Sendable {
 
     public mutating func setPlace(id: String, _ place: DrawPlacement) {
         if let i = items.firstIndex(where: { $0.id == id }) { items[i].place = place }
+    }
+
+    /// Move one note card behind or in front of other windows without affecting other drawings.
+    @discardableResult
+    public mutating func setLayer(id: String, front: Bool) -> Bool {
+        guard let i = items.firstIndex(where: { $0.id == id && $0.spec.shape == .card }) else { return false }
+        items[i].inFront = front
+        items[i].spec.layer = front ? "front" : "back"
+        return true
+    }
+
+    /// Move one named note card (`@id`) behind or in front of other windows.
+    @discardableResult
+    public mutating func setLayer(name: String, front: Bool) -> Bool {
+        guard let i = items.firstIndex(where: { $0.name == name && $0.spec.shape == .card }) else { return false }
+        items[i].inFront = front
+        items[i].spec.layer = front ? "front" : "back"
+        return true
+    }
+
+    /// Move every note card behind or in front of other windows (global layer shortcuts).
+    /// Non-note drawings stay in front.
+    public mutating func setAllNotesLayer(front: Bool) {
+        for i in items.indices where items[i].spec.shape == .card {
+            items[i].inFront = front
+            items[i].spec.layer = front ? "front" : "back"
+        }
+    }
+
+    /// Drawings belonging to the front or back overlay panel.
+    public func items(inFront: Bool) -> [DrawItem] {
+        items.filter { $0.inFront == inFront }
     }
 
     /// The window went away (closed, minimized): its drawings go too.

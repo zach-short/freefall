@@ -149,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     /// Send Reach's notes and bar behind other windows, or bring them to the front.
     func setReachLayer(front: Bool) {
-        state.overlay.drawing.setLayer(front: front)
+        state.overlay.drawing.setAllNotesLayer(front: front)
         state.overlay.setLayer(front: front)
         reachBar?.setLayer(front: front)
         if let p = commandPanel, p.isVisible {

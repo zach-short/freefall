@@ -146,6 +146,7 @@ class Note:
     bg: str | None = None
     size: int | None = None
     sent_t: float = 0.0
+    layer: str = "front"
     checked: bool = False
     seen: tuple[int, int, int, int] | None = None  # last verified fill box, frame px
     grew: bool = False  # this version asked for a larger size
@@ -162,7 +163,8 @@ class NoteBook:
         a = cmd.args
         if cmd.verb == "card" and a.get("id") and "x" in a:
             old = self.notes.get(a["id"])
-            n = Note(a["id"], a["x"], a["y"], a.get("text", ""), a.get("color"), a.get("bg"), a.get("size"), t)
+            layer = a.get("layer") or (old.layer if old is not None else "front")
+            n = Note(a["id"], a["x"], a["y"], a.get("text", ""), a.get("color"), a.get("bg"), a.get("size"), t, layer=layer)
             if old is not None:
                 n.seen = old.seen
                 n.grew = (n.size or 12) > (old.size or 12)

@@ -187,6 +187,56 @@ import Testing
         #expect(kept.keep && kept.opacity(at: 1e6) == 1)
         #expect(item(.answer).keep)  // the answer stays until dismissed
     }
+
+    @Test func layerAppliesToOneNoteAtATimeNotAllDrawings() throws {
+        var b = DrawBoard()
+        let place = DrawPlacement(rect: CGRect(x: 100, y: 100, width: 40, height: 40), anchor: CGPoint(x: 100, y: 100))
+
+        var firstSpec = DrawSpec(shape: .card, nums: [100, 100], text: "First note", id: "n1", keep: true)
+        firstSpec.layer = "back"
+        let first = DrawItem(id: "id-1", spec: firstSpec, place: place, start: 0)
+
+        let secondSpec = DrawSpec(shape: .card, nums: [200, 200], text: "Second note", id: "n2", keep: true)
+        let second = DrawItem(id: "id-2", spec: secondSpec, place: place, start: 0)
+
+        let box = DrawItem(id: "id-box", spec: DrawSpec(shape: .box, nums: [10, 10, 50, 50], id: "b1"), place: place, start: 0)
+
+        try b.add(first)
+        try b.add(second)
+        try b.add(box)
+
+        // Only @n1 went to the back; @n2 and the box drawing stay in front.
+        #expect(b.items(inFront: false).map(\.name) == ["n1"])
+        #expect(Set(b.items(inFront: true).compactMap(\.name)) == ["n2", "b1"])
+
+        // Updating @n1 without layer= keeps it in the back.
+        var redFirst = DrawSpec(shape: .card, nums: [100, 100], text: "First note", id: "n1", color: "red", keep: true)
+        redFirst.layer = nil
+        try b.add(DrawItem(id: "id-1b", spec: redFirst, place: place, start: 1))
+        #expect(b.items(inFront: false).map(\.name) == ["n1"])
+        #expect(Set(b.items(inFront: true).compactMap(\.name)) == ["n2", "b1"])
+
+        // Sending @n2 to the back leaves the box in front, and bringing @n1 forward leaves @n2 in the back.
+        let movedN2 = b.setLayer(id: "id-2", front: false)
+        let movedBox = b.setLayer(id: "id-box", front: false)
+        #expect(movedN2)
+        #expect(!movedBox)  // non-card shapes never move to back
+        #expect(Set(b.items(inFront: false).compactMap(\.name)) == ["n1", "n2"])
+        #expect(b.items(inFront: true).map(\.name) == ["b1"])
+
+        let raisedN1 = b.setLayer(name: "n1", front: true)
+        #expect(raisedN1)
+        #expect(b.items(inFront: false).map(\.name) == ["n2"])
+        #expect(Set(b.items(inFront: true).compactMap(\.name)) == ["n1", "b1"])
+
+        // Global shortcut moves all notes without touching non-note shapes.
+        b.setAllNotesLayer(front: false)
+        #expect(Set(b.items(inFront: false).compactMap(\.name)) == ["n1", "n2"])
+        #expect(b.items(inFront: true).map(\.name) == ["b1"])
+        b.setAllNotesLayer(front: true)
+        #expect(b.items(inFront: false).isEmpty)
+        #expect(Set(b.items(inFront: true).compactMap(\.name)) == ["n1", "n2", "b1"])
+    }
 }
 
 @Suite struct DrawGeometryTests {

@@ -85,4 +85,32 @@ import Testing
         let (inkBox, _) = Self.find(gp, 0xFF3B30)
         #expect(fillBox.contains(CGPoint(x: inkBox.midX, y: inkBox.midY)))  // the red text sits on the fill
     }
+
+    @Test func drawingStoreLayerChangeOnlyMovesThatSingleNote() throws {
+        let store = DrawingStore()
+        let place = DrawPlacement(rect: CGRect(x: 100, y: 100, width: 40, height: 40), anchor: CGPoint(x: 100, y: 100))
+        let noteA = DrawItem(id: "note-a", spec: DrawSpec(shape: .card, nums: [100, 100], text: "A", id: "a", keep: true), place: place, start: 0)
+        let noteB = DrawItem(id: "note-b", spec: DrawSpec(shape: .card, nums: [200, 200], text: "B", id: "b", keep: true), place: place, start: 0)
+        let arrow = DrawItem(id: "arrow-1", spec: DrawSpec(shape: .arrow, nums: [10, 10, 80, 80], id: "arr"), place: place, start: 0)
+        try store.add(noteA)
+        try store.add(noteB)
+        try store.add(arrow)
+
+        // Default: everything is in front.
+        #expect(store.isInFront(id: "note-a") && store.isInFront(id: "note-b") && store.isInFront(id: "arrow-1"))
+        #expect(store.items(inFront: false).isEmpty)
+
+        // Send only note A to the back.
+        #expect(store.setLayer(id: "note-a", front: false))
+        #expect(!store.isInFront(id: "note-a"))
+        #expect(store.isInFront(id: "note-b"))
+        #expect(store.isInFront(id: "arrow-1"))
+        #expect(store.items(inFront: false).map(\.id) == ["note-a"])
+        #expect(Set(store.items(inFront: true).map(\.id)) == ["note-b", "arrow-1"])
+
+        // Bring note A back to the front.
+        #expect(store.setLayer(id: "note-a", front: true))
+        #expect(store.items(inFront: false).isEmpty)
+        #expect(store.isInFront(id: "note-a"))
+    }
 }

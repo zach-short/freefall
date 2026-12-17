@@ -353,6 +353,22 @@ def test_note_options_round_trip_through_the_parser():
     assert parse_line('card 1 1 "x" bg=nope', width=900, height=700).reason.startswith("unknown bg")
 
 
+def test_per_note_layer_tracked_independently_in_notebook():
+    book = NoteBook()
+    card('card 100 100 "First" @n1 keep', book, 1.0)
+    card('card 200 200 "Second" @n2 keep', book, 2.0)
+    assert book.notes["n1"].layer == "front" and book.notes["n2"].layer == "front"
+    # Send only @n1 to the back; @n2 stays in front.
+    card('card 100 100 "First" @n1 keep layer=back', book, 3.0)
+    assert book.notes["n1"].layer == "back" and book.notes["n2"].layer == "front"
+    # Updating @n1's colour without layer= keeps @n1 in the back.
+    card('card 100 100 "First" @n1 keep color=red', book, 4.0)
+    assert book.notes["n1"].layer == "back" and book.notes["n2"].layer == "front"
+    # Bringing @n1 forward changes only @n1.
+    card('card 100 100 "First" @n1 keep color=red layer=front', book, 5.0)
+    assert book.notes["n1"].layer == "front" and book.notes["n2"].layer == "front"
+
+
 @pytest.mark.skipif(shutil.which("sips") is None, reason="macOS sips reads the JPEG")
 def test_pixels_read_a_real_jpeg(tmp_path):
     w, h = 64, 48

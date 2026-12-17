@@ -54,8 +54,8 @@ public struct DrawSpec: Equatable, Sendable {
     /// Note card fill (`bg=`) and text size in points (`size=`), Kessik notes.
     public var bg: String?
     public var size: Int?
-    /// `layer=front|back` on a card: where the drawing layer sits (front: over
-    /// other windows, the default; back: behind them). The Stop pill stays on top.
+    /// `layer=front|back` on a card: where this note sits (front: over
+    /// other windows, the default; back: behind them). Applies to this note only.
     public var layer: String?
 
     public init(shape: DrawShape, nums: [Int] = [], element: Int? = nil, step: Int? = nil, text: String? = nil,
