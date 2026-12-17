@@ -184,7 +184,7 @@ class Config:
     # Kessik: plan with the user's own Claude plan through their signed-in Claude
     # Code CLI (providers/claude_code.py). The metered anthropic: provider is off
     # unless chosen by name.
-    provider: str = "claude-code:sonnet"
+    provider: str = "antigravity:gemini-4-neon-low"
     decider: str = "openai:gpt-6-luna"
     dry_run: bool = True
 
