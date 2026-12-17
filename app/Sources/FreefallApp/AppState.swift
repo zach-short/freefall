@@ -398,8 +398,17 @@ final class AppState: ObservableObject {
         }
         mode = InputMode(rawValue: d.string(forKey: "mode") ?? "") ?? .background
         brainURL = d.string(forKey: "brainURL") ?? Freefall.defaultBrainURL
-        provider = d.string(forKey: "provider") ?? BrainLaunch.localProviderName
-        model = d.string(forKey: "model") ?? BrainLaunch.localModel
+        // Builds before the local default saved Demo (or a cloud model) on a first run
+        // with no key. Move a saved Demo to the local model once; a later Demo pick stays.
+        let savedProvider = d.string(forKey: "provider")
+        if savedProvider == "Demo" && !d.bool(forKey: "localDefaultApplied") {
+            provider = BrainLaunch.localProviderName
+            model = BrainLaunch.localModel
+        } else {
+            provider = savedProvider ?? BrainLaunch.localProviderName
+            model = d.string(forKey: "model") ?? BrainLaunch.localModel
+        }
+        d.set(true, forKey: "localDefaultApplied")
         driveConsent = d.bool(forKey: "driveConsent")
         confirmRisky = d.object(forKey: "confirmRisky") as? Bool ?? true
         let storedCountdown = d.object(forKey: "countdown") as? Int ?? 3

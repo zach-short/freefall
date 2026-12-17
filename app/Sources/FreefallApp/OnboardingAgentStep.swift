@@ -56,6 +56,7 @@ extension OnboardingView {
 
     @ViewBuilder var agentStep: some View {
         VStack(alignment: .leading, spacing: 16) {
+            localSection
             signedInSection
             manualSection
             if state.provider == "Demo" {
@@ -71,6 +72,24 @@ extension OnboardingView {
         }
         // Ask each agent CLI whether it is signed in, once, when this page shows.
         .onAppear { if state.agentAccounts.isEmpty && !isStatic { state.checkAgentAccounts() } }
+    }
+
+    // MARK: On this Mac
+
+    static let localLine = "Plans, sees the screen and hears you on this Mac. No key, no account, nothing leaves this Mac."
+
+    @ViewBuilder var localSection: some View {
+        let name = BrainLaunch.localProviderName
+        HStack(spacing: 10) {
+            if state.provider == name {
+                OBStatusTag(on: true, onText: "Local model")
+            } else {
+                Button("Use the local model") { pick(name) }
+                    .buttonStyle(OBPrimaryButton())
+                    .obControl("Use the local model", hint: "Holo4 and Qwen run on this Mac with no key")
+            }
+            Text(Self.localLine).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     // MARK: Signed in on this Mac
