@@ -178,10 +178,25 @@ struct SettingsView: View {
                         state.brainSettingsChanged()
                     })) {
                         ForEach(BrainLaunch.providers, id: \.name) { Text($0.name).tag($0.name) }
-                    }.labelsHidden().frame(width: 110)
-                    TextField("", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 130)
-                        .onSubmit { state.brainSettingsChanged() }
+                    }.labelsHidden().frame(width: 155)
+                    if state.provider == BrainLaunch.antigravityProviderName {
+                        Picker("", selection: Binding(get: {
+                            BrainLaunch.antigravityModels.contains(state.model) ? state.model : BrainLaunch.antigravityModels[0]
+                        }, set: { m in
+                            state.model = m
+                            state.brainSettingsChanged()
+                        })) {
+                            ForEach(BrainLaunch.antigravityModels, id: \.self) { Text($0).font(T.mono).tag($0) }
+                        }.labelsHidden().frame(width: 175)
+                    } else {
+                        TextField("", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 130)
+                            .onSubmit { state.brainSettingsChanged() }
+                    }
                 }
+            }
+            if state.provider == BrainLaunch.antigravityProviderName {
+                Text("Plans through your signed-in Antigravity CLI (~/.local/bin/agy), never a metered Gemini API key.")
+                    .font(T.callout).foregroundStyle(P.ink2)
             }
             ChatGPTPlanRow(state: state)
         }

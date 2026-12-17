@@ -14,6 +14,17 @@ import Testing
                                             "DEEPSEEK_API_KEY"])
         #expect(BrainLaunch.spec(provider: "DeepSeek", model: "") == "deepseek:deepseek-flash")
         #expect(BrainLaunch.provider(named: "Demo").keyAccount == nil)
+        // Antigravity Gemini and Claude plan run through local CLIs and never take a metered API key.
+        let agy = BrainLaunch.provider(named: BrainLaunch.antigravityProviderName)
+        #expect(agy.vendor == "antigravity" && agy.keyAccount == nil && agy.defaultModel == "gemini-4-neon-low")
+        #expect(BrainLaunch.antigravityModels == ["gemini-4-neon-low", "gemini-4-neon-medium"])
+        #expect(BrainLaunch.spec(provider: BrainLaunch.antigravityProviderName, model: "") == "antigravity:gemini-4-neon-low")
+        #expect(BrainLaunch.spec(provider: BrainLaunch.antigravityProviderName, model: "gemini-4-neon-medium")
+            == "antigravity:gemini-4-neon-medium")
+        #expect(!BrainLaunch.brainKeyAccounts(provider: BrainLaunch.antigravityProviderName, liveProvider: "openai-realtime:gpt-realtime")
+            .contains("GEMINI_API_KEY"))
+        #expect(Disclosure.company(vendor: "antigravity") == "Google")
+        #expect(Disclosure.company(vendor: "claude-code") == "Anthropic")
     }
 
     @Test func brainGetsTheSelectedProvidersKeyNotEveryKey() {

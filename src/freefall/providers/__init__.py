@@ -33,6 +33,10 @@ VENDORS: dict[str, str] = {
     "chatgpt": "chatgpt",
     "claude-code": "claude_code",
     "claude-plan": "claude_code",
+    "antigravity": "antigravity",
+    "agy": "antigravity",
+    "gemini-plan": "antigravity",
+    "gemini-cli": "antigravity",
     "codex": "chatgpt",
     "fake": "fake",
 }
@@ -62,7 +66,9 @@ def get_provider(spec: str, config: Config | None = None) -> Provider:
     mod_name = VENDORS.get(vendor)
     if mod_name is None:
         raise ValueError(f"unknown provider vendor {vendor!r}; known: {', '.join(sorted(VENDORS))}")
-    if not model and vendor not in ("fake", "chatgpt", "codex", "claude-code", "claude-plan"):  # plan CLIs have defaults
+    if not model and vendor not in (
+        "fake", "chatgpt", "codex", "claude-code", "claude-plan", "antigravity", "agy", "gemini-plan", "gemini-cli"
+    ):  # plan CLIs have defaults
         raise ValueError(f"provider spec {spec!r} needs a model, e.g. {vendor}:<model>")
     try:
         module = importlib.import_module(f"{__name__}.{mod_name}")

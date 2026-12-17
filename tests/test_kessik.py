@@ -138,6 +138,125 @@ def test_build_content_puts_images_first():
     assert [b["type"] for b in blocks] == ["image", "text"]
 
 
+# ------------------------------------------------------------ Antigravity Gemini provider
+FAKE_AGY = textwrap.dedent(
+    """
+    import json, os, re, sys, time
+    log = os.environ["FAKE_LOG"]
+    argv = sys.argv[1:]
+    prompt = argv[argv.index("-p") + 1] if "-p" in argv else ""
+    paths = re.findall(r"Screenshot image file: (\\S+)", prompt)
+    img_bytes = [open(p, "rb").read().decode("latin1") for p in paths if os.path.exists(p)]
+    with open(log, "a") as f:
+        f.write(json.dumps({"argv": argv, "paths": paths, "img_bytes": img_bytes, "env": sorted(os.environ)}) + "\\n")
+    reply = os.environ.get("FAKE_REPLY", 'click 10 10\\ndone "ok"\\n')
+    for line in reply.splitlines(keepends=True):
+        sys.stdout.write(line)
+        sys.stdout.flush()
+        time.sleep(float(os.environ.get("FAKE_DELAY", "0")))
+    """
+)
+
+
+def fake_agy(tmp_path, reply=None, delay=0.0):
+    script = tmp_path / "agy_fake.py"
+    script.write_text(FAKE_AGY)
+    log = tmp_path / "agy_log.jsonl"
+    env = {"PATH": os.environ["PATH"], "FAKE_LOG": str(log), "FAKE_DELAY": str(delay)}
+    if reply is not None:
+        env["FAKE_REPLY"] = reply
+    return [sys.executable, str(script)], env, log
+
+
+def test_antigravity_command_line_uses_agy_print_model_and_image_path():
+    from freefall.providers.antigravity import build_prompt, launch_argv, normalize_model
+
+    prompt = build_prompt([Message("system", "rules"), Message("user", "click save")], ["/tmp/shot.jpg"])
+    assert "/tmp/shot.jpg" in prompt and "rules" in prompt and "click save" in prompt
+
+    low = launch_argv("/Users/me/.local/bin/agy", "gemini-4-neon-low", prompt)
+    assert low[:5] == ["/Users/me/.local/bin/agy", "-p", prompt, "--model", "gemini-4-neon-low"]
+    assert "--disable-slash-commands" in low
+
+    med = launch_argv("/Users/me/.local/bin/agy", "gemini-4-neon-medium", prompt)
+    assert med[:5] == ["/Users/me/.local/bin/agy", "-p", prompt, "--model", "gemini-4-neon-medium"]
+
+    assert normalize_model("") == "gemini-4-neon-low"
+    assert normalize_model("low") == "gemini-4-neon-low"
+    assert normalize_model("medium") == "gemini-4-neon-medium"
+
+
+def test_antigravity_streams_commands_with_image_path_and_cleans_up_temp_image(tmp_path):
+    from freefall.providers.antigravity import AntigravityProvider
+
+    prefix, env, log = fake_agy(tmp_path)
+    p = AntigravityProvider("gemini-4-neon-medium", argv_prefix=prefix, env=env)
+    frame = Frame(b"\xff\xd8jpegbytes", 1280, 831, 0.0)
+
+    async def go():
+        text = await collect(p, images=[frame])
+        await p.close()
+        return text
+
+    text = asyncio.run(go())
+    assert text == 'click 10 10\ndone "ok"\n'
+    rec = [__import__("json").loads(x) for x in log.read_text().splitlines()][0]
+    assert "-p" in rec["argv"] and "--model" in rec["argv"]
+    assert rec["argv"][rec["argv"].index("--model") + 1] == "gemini-4-neon-medium"
+    assert len(rec["paths"]) == 1 and rec["paths"][0].endswith(".jpg")
+    assert rec["img_bytes"] == ["\xff\xd8jpegbytes"]
+    # Temp screenshot is deleted right after the turn finishes.
+    assert not os.path.exists(rec["paths"][0])
+
+
+def test_antigravity_kills_process_when_turn_stops(tmp_path):
+    from freefall.providers.antigravity import AntigravityProvider
+
+    prefix, env, _ = fake_agy(tmp_path, reply="click 10 10\n" + "wait 50\n" * 40, delay=0.02)
+    p = AntigravityProvider("gemini-4-neon-low", argv_prefix=prefix, env=env)
+
+    async def go():
+        gen = p.stream([Message("user", "task")])
+        first = await gen.__anext__()
+        procs = list(p.live)
+        await gen.aclose()
+        await asyncio.sleep(0.05)
+        await p.close()
+        return first, procs
+
+    first, procs = asyncio.run(go())
+    assert first.strip() == "click 10 10"
+    assert procs and all(pr.returncode is not None for pr in procs)
+
+
+def test_antigravity_child_gets_no_api_key_and_needs_none():
+    from freefall.cli import _key_vendor
+    from freefall.config import Config
+    from freefall.providers.antigravity import AntigravityProvider, child_env
+
+    env = child_env(
+        "/usr/bin/true",
+        env={
+            "HOME": "/x",
+            "GEMINI_API_KEY": "k",
+            "GOOGLE_API_KEY": "k",
+            "ANTHROPIC_API_KEY": "k",
+            "OPENAI_API_KEY": "k",
+            "LANG": "C",
+        },
+    )
+    for key in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"):
+        assert key not in env
+    assert env["HOME"] == "/x"
+
+    p_default = get_provider("antigravity:", Config())
+    assert isinstance(p_default, AntigravityProvider) and p_default.model == "gemini-4-neon-low"
+    p_med = get_provider("agy:gemini-4-neon-medium", Config())
+    assert isinstance(p_med, AntigravityProvider) and p_med.model == "gemini-4-neon-medium"
+    assert _key_vendor("antigravity:gemini-4-neon-low") is None
+    assert _key_vendor("agy:gemini-4-neon-medium") is None
+
+
 # ------------------------------------------------------------ deny list and gate
 @pytest.mark.parametrize("app", ["Passwords", "Keychain Access", "Health", "com.apple.SecurityAgent"])
 def test_open_a_denied_app_is_refused_even_with_full_access(app):

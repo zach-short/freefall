@@ -93,6 +93,7 @@ CWD_CONFIG_UNTRUSTED = frozenset(
         "dexter_allow_cleartext",
         "codex_bin",
         "claude_bin",
+        "agy_bin",
         "full_access",
         "allow_apps",
         # Where the screen and the voice go: a cloned repo must not pick
@@ -274,6 +275,9 @@ class Config:
     # Claude plan (provider "claude-code:"): runs the user's own signed-in Claude
     # Code CLI with no tools and no API key. "" = find a trusted `claude`.
     claude_bin: str = ""
+    # Gemini via Antigravity CLI (provider "antigravity:"): runs ~/.local/bin/agy
+    # with no API key. "" = find a trusted `agy`.
+    agy_bin: str = ""
     # Kessik access (safety/kessik.py). The fixed deny list (Passwords, Keychain
     # Access, Health, password prompts) applies whatever these say.
     full_access: bool = True

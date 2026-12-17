@@ -480,8 +480,9 @@ This branch is the base for Reach, the Mac operator of Kessik. It adds these rul
 - **Full access.** `full_access = true` (the default) lets Reach act in any other app. With `full_access = false`, it acts only in the apps listed in `allow_apps`.
 - **Never types into a password field,** and never types again into a field the person edited during the run.
 - **No late actions.** A line that arrives after Stop, Esc twice or a takeover is skipped, and the Claude Code process for that turn is killed.
-- **Plans with your Claude plan.** The default planner is `claude-code:sonnet`. It runs the Claude Code CLI you installed and signed in to, with no tools, no MCP servers, no saved session and no API key in its environment. The metered `anthropic:` provider is used only when you name it.
-- **Notes.** `card X Y "text" @id keep` with `color=`, `bg=`, `size=` and `layer=front|back` makes or updates a note. You can drag a note, and its menu sends the drawings back or brings them to the front. The Stop pill stays above them. After a note line, the brain checks the next screenshot for the note and tells the model what it saw.
+- **Plans with your Claude or Antigravity plan.** The default planner is `claude-code:sonnet`. You can also select **Gemini (Antigravity)** (`antigravity:gemini-4-neon-low` or `gemini-4-neon-medium`) in Settings, which runs your signed-in Antigravity CLI (`~/.local/bin/agy`) with no API key in its environment. Metered API providers (`anthropic:`, `gemini:`) are used only when you explicitly pick them.
+- **Draggable bar and layer shortcuts.** The Reach bar (Stop pill and request field) can be dragged anywhere and remembers its position per display across launches. Keyboard shortcuts (`⌥⌘[` / `⌥⌘]` by default, configurable in Settings > Shortcuts) send Reach's notes and bar behind other windows or bring them to the front (default in front); the summon shortcut (`⇧⌘Space`) always brings the bar and Stop back in front.
+- **Notes.** `card X Y "text" @id keep` with `color=`, `bg=`, `size=` and `layer=front|back` makes or updates a note. Layer changes apply to one note at a time (both `layer=` and the note's right-click menu), never to all drawings. You can drag a note, and after a note line the brain checks the next screenshot for the note and tells the model what it saw.
 
 ## FAQ
 

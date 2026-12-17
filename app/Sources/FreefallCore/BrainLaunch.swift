@@ -40,6 +40,10 @@ public enum BrainLaunch {
         return requested
     }
 
+    public static let claudePlanProviderName = "Claude plan"
+    public static let antigravityProviderName = "Gemini (Antigravity)"
+    public static let antigravityModels = ["gemini-4-neon-low", "gemini-4-neon-medium"]
+
     public static let providers: [Provider] = [
         Provider(name: "OpenRouter", vendor: "openrouter", keyAccount: "OPENROUTER_API_KEY",
                  defaultModel: "google/gemini-3.1-flash-lite", keyHint: "One key for many models: openrouter.ai/keys"),
@@ -55,6 +59,10 @@ public enum BrainLaunch {
                  defaultModel: "qwen2.5vl:7b", keyHint: "Runs on this Mac with Ollama, no key needed"),
         Provider(name: ChatGPTPlan.providerName, vendor: "chatgpt", keyAccount: nil,
                  defaultModel: "default", keyHint: "Uses your own Codex CLI (codex login), no API key"),
+        Provider(name: claudePlanProviderName, vendor: "claude-code", keyAccount: nil,
+                 defaultModel: "sonnet", keyHint: "Uses your own Claude Code CLI (claude), no API key"),
+        Provider(name: antigravityProviderName, vendor: "antigravity", keyAccount: nil,
+                 defaultModel: "gemini-4-neon-low", keyHint: "Uses your own Antigravity CLI (~/.local/bin/agy), no API key"),
         Provider(name: "Demo", vendor: "fake", keyAccount: nil,
                  defaultModel: "demo", keyHint: "A scripted model for a first look: no key, no network"),
     ]
