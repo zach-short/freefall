@@ -16,6 +16,15 @@ from .openai_compatible import OpenAICompatibleProvider
 KEYS = {"holo4": "holo4", "mlx": "qwen"}
 
 
+# Holo4 is trained for computer use in general and wrote `note "text"` (a memory
+# for later turns) when asked to put a note on the screen. This says which line is which.
+HOLO4_HINT = (
+    "\n\nImportant for this model: when the user asks you to put, leave, show or write a note, label or "
+    "message ON THE SCREEN, write one `card X Y \"text\"` line at the point it is about. `note \"text\"` "
+    "only stores a memory for later turns and shows nothing; never use it for that."
+)
+
+
 class LocalProvider(OpenAICompatibleProvider):
     supports_images = True
 
@@ -25,6 +34,8 @@ class LocalProvider(OpenAICompatibleProvider):
         self.coordinate_space = local_space(vendor)
 
     def payload(self, messages: list[Message], images: Sequence[Frame], max_tokens: int) -> dict:
+        if self.vendor == "holo4" and messages and messages[0].role == "system" and "card X Y" in messages[0].content:
+            messages = [Message("system", messages[0].content + HOLO4_HINT), *messages[1:]]
         p = super().payload(messages, images, max_tokens)
         p["chat_template_kwargs"] = {"enable_thinking": False}
         if self.vendor == "mlx":

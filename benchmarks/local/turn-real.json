@@ -1,0 +1,108 @@
+{
+  "timeline": [
+    {
+      "at_s": 0.0,
+      "type": "computer.label.updated",
+      "data": {
+        "label": "Working",
+        "detail": "Loading the local model"
+      }
+    },
+    {
+      "at_s": 0.26,
+      "type": "computer.label.updated",
+      "data": {
+        "label": "Working",
+        "detail": "Loading the local model"
+      }
+    },
+    {
+      "at_s": 0.32,
+      "type": "task.updated",
+      "data": {
+        "title": "Click the search button and put a note on it that says check this.",
+        "state": "active",
+        "notes": []
+      }
+    },
+    {
+      "at_s": 1.78,
+      "type": "computer.label.updated",
+      "data": {
+        "label": "Working",
+        "detail": "Loading the local model"
+      }
+    },
+    {
+      "at_s": 4.88,
+      "type": "computer.commands",
+      "data": {
+        "cmds": [
+          {
+            "cmd_id": "c_000000000001",
+            "line": "click 738 136 left",
+            "seq": 17,
+            "frame_seq": 17,
+            "mode": "dry-run",
+            "target": {
+              "x": 738,
+              "y": 136,
+              "display": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at_s": 4.9,
+      "type": "computer.commands",
+      "data": {
+        "cmds": [
+          {
+            "cmd_id": "c_000000000002",
+            "line": "note \"check this\"",
+            "seq": 17,
+            "frame_seq": 17,
+            "mode": "dry-run"
+          }
+        ]
+      }
+    },
+    {
+      "at_s": 4.91,
+      "type": "task.updated",
+      "data": {
+        "title": "Click the search button and put a note on it that says check this.",
+        "state": "active",
+        "notes": [
+          "check this"
+        ]
+      }
+    },
+    {
+      "at_s": 5.11,
+      "type": "computer.commands",
+      "data": {
+        "cmds": [
+          {
+            "cmd_id": "c_000000000003",
+            "line": "done \"Clicked the search button and added a note saying 'check this'.\"",
+            "seq": 17,
+            "frame_seq": 17,
+            "mode": "dry-run"
+          }
+        ]
+      }
+    },
+    {
+      "at_s": 6.78,
+      "type": "error",
+      "data": {
+        "code": "unverified",
+        "message": "Task ended without verification: model said done but step_done p=0.00 < 0.5 (the latest screenshot does not show the claimed effect; dry-run: the screen never changes)"
+      }
+    }
+  ],
+  "connections": 20,
+  "non_loopback": []
+}

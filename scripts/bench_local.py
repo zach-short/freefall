@@ -129,8 +129,10 @@ def med(xs: list[float]) -> float:
     return round(statistics.median(xs), 3)
 
 
-async def timing(out: Path, cloud: bool) -> None:
+async def timing(out: Path, cloud: bool, stt_spec: str = "") -> None:
     cfg = Config()
+    if stt_spec:
+        cfg.stt = stt_spec
     result: dict = {}
     frame = frame_of(CASES.parent / "fixture-light.png")
     # ---- planner (Holo4): cold start, then warm calls
@@ -182,7 +184,17 @@ async def timing(out: Path, cloud: bool) -> None:
                 first = time.perf_counter() - t
         ttfts.append(first or 0)
     result["decider_qwen3_5_9b"] = {"load_s": round(dload, 2), "ttft_s": med(ttfts), "total_s": med(dt), "runs": [round(x, 2) for x in dt]}
-    # ---- speech to text (whisper.cpp large-v3-turbo)
+    # ---- the decider that sees the screen (Holo4): did the step work?
+    from freefall.decide import base as dq
+
+    vt = []
+    for i in range(RUNS):
+        t = time.perf_counter()
+        await decider.decide([dq.step_done()], text=f"Task: search\nExpected effect: results listed ({i})",
+                             images=[fresh(CASES.parent / "fixture-light.png", 200 + i)], state={})
+        vt.append(time.perf_counter() - t)
+    result["decider_holo4_sees_screen"] = {"total_s": med(vt), "runs": [round(x, 2) for x in vt]}
+    # ---- speech to text
     from freefall.audio.stt import make_stt
 
     wav = ROOT / "tests" / "fixtures" / "voice" / "en_open_type.wav"
@@ -276,13 +288,14 @@ def main() -> None:
     t = sub.add_parser("timing")
     t.add_argument("--out", required=True)
     t.add_argument("--cloud", action="store_true")
+    t.add_argument("--stt", default="", help="speech spec to time, e.g. local-whisper (default: the configured one)")
     m = sub.add_parser("memory")
     m.add_argument("--out", required=True)
     a = ap.parse_args()
     if a.cmd == "quality":
         asyncio.run(quality(a.provider, Path(a.out), a.pause))
     elif a.cmd == "timing":
-        asyncio.run(timing(Path(a.out), a.cloud))
+        asyncio.run(timing(Path(a.out), a.cloud, a.stt))
     else:
         asyncio.run(memory(Path(a.out)))
 

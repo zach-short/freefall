@@ -1,80 +1,80 @@
 {
   "planner_holo4": {
-    "load_s": 1.81,
-    "ttft_s": 1.008,
-    "total_s": 1.12,
+    "load_s": 1.54,
+    "ttft_s": 0.952,
+    "total_s": 1.063,
     "runs": [
       [
-        0.97,
-        1.08
+        0.95,
+        1.06
       ],
       [
-        1.01,
-        1.12
+        0.95,
+        1.06
       ],
       [
-        1.0,
-        1.11
+        0.95,
+        1.06
       ],
       [
-        1.01,
-        1.12
+        0.95,
+        1.06
       ],
       [
-        1.02,
-        1.13
+        0.95,
+        1.06
       ],
       [
-        1.02,
-        1.14
+        0.95,
+        1.06
       ],
       [
-        1.03,
-        1.14
+        0.95,
+        1.06
       ]
     ],
-    "same_request_ttft_s": 0.041,
-    "same_request_total_s": 0.153
+    "same_request_ttft_s": 0.039,
+    "same_request_total_s": 0.149
   },
   "grounder_holo4": {
-    "total_s": 1.173,
+    "total_s": 1.07,
     "runs": [
-      1.23,
-      1.16,
-      1.16,
-      1.17,
-      1.17,
-      1.18,
-      1.18
+      1.15,
+      1.07,
+      1.07,
+      1.07,
+      1.07,
+      1.07,
+      1.08
     ]
   },
   "decider_qwen3_5_9b": {
-    "load_s": 1.54,
-    "ttft_s": 0.097,
-    "total_s": 0.733,
+    "load_s": 1.41,
+    "ttft_s": 0.094,
+    "total_s": 0.725,
     "runs": [
-      1.74,
+      1.5,
       0.73,
-      0.73,
-      0.73,
-      0.73,
-      0.73,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
       0.73
     ]
   },
-  "stt_whisper_large_v3_turbo": {
-    "load_s": 0.76,
+  "stt_parakeet": {
+    "load_s": 0.52,
     "audio_s": 2.19,
-    "total_s": 0.289,
+    "total_s": 0.041,
     "runs": [
-      0.29,
-      0.28,
-      0.29,
-      0.29,
-      0.29,
-      0.29,
-      0.29
+      0.07,
+      0.04,
+      0.04,
+      0.04,
+      0.04,
+      0.04,
+      0.04
     ],
-    "heard": "open the notes fixture and type \"hello\""
+    "heard": "Open the notes fixture and type hello."
   }
 }

@@ -1,0 +1,123 @@
+{
+  "timeline": [
+    {
+      "at_s": 0.0,
+      "type": "computer.label.updated",
+      "data": {
+        "label": "Working",
+        "detail": "Loading the local model"
+      }
+    },
+    {
+      "at_s": 0.25,
+      "type": "computer.label.updated",
+      "data": {
+        "label": "Working",
+        "detail": "Loading the local model"
+      }
+    },
+    {
+      "at_s": 0.31,
+      "type": "task.updated",
+      "data": {
+        "title": "Click the search button, then put a note on the screen next to it that says check this.",
+        "state": "active",
+        "notes": []
+      }
+    },
+    {
+      "at_s": 1.78,
+      "type": "computer.label.updated",
+      "data": {
+        "label": "Working",
+        "detail": "Loading the local model"
+      }
+    },
+    {
+      "at_s": 4.81,
+      "type": "computer.commands",
+      "data": {
+        "cmds": [
+          {
+            "cmd_id": "c_000000000001",
+            "line": "click 738 136 left",
+            "seq": 17,
+            "frame_seq": 17,
+            "mode": "dry-run",
+            "target": {
+              "x": 738,
+              "y": 136,
+              "display": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at_s": 4.81,
+      "type": "computer.commands",
+      "data": {
+        "cmds": [
+          {
+            "cmd_id": "c_000000000002",
+            "line": "box 738 136 84 34 \"Search button\"",
+            "seq": 17,
+            "frame_seq": 17,
+            "mode": "dry-run"
+          }
+        ]
+      }
+    },
+    {
+      "at_s": 4.84,
+      "type": "computer.commands",
+      "data": {
+        "cmds": [
+          {
+            "cmd_id": "c_000000000003",
+            "line": "note \"check this\" @note1",
+            "seq": 17,
+            "frame_seq": 17,
+            "mode": "dry-run"
+          }
+        ]
+      }
+    },
+    {
+      "at_s": 4.84,
+      "type": "task.updated",
+      "data": {
+        "title": "Click the search button, then put a note on the screen next to it that says check this.",
+        "state": "active",
+        "notes": [
+          "\"check this\" @note1"
+        ]
+      }
+    },
+    {
+      "at_s": 5.0,
+      "type": "computer.commands",
+      "data": {
+        "cmds": [
+          {
+            "cmd_id": "c_000000000004",
+            "line": "done \"Clicked search button and added 'check this' note\"",
+            "seq": 17,
+            "frame_seq": 17,
+            "mode": "dry-run"
+          }
+        ]
+      }
+    },
+    {
+      "at_s": 6.71,
+      "type": "error",
+      "data": {
+        "code": "unverified",
+        "message": "Task ended without verification: model said done but step_done p=0.00 < 0.5 (the latest screenshot does not show the claimed effect; dry-run: the screen never changes)"
+      }
+    }
+  ],
+  "connections": 20,
+  "non_loopback": []
+}
