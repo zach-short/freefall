@@ -1549,6 +1549,8 @@ def serve_notes(cfg: Config) -> list[str]:
             )
         except LocalURLError as exc:
             notes.append(f"speech-to-text {cfg.stt} is refused: {exc}")
+    if split_spec(cfg.stt)[0] == "local-whisper":
+        notes.append(f"speech-to-text {cfg.stt}: whisper.cpp starts on a private 127.0.0.1 port; audio stays on this Mac")
     if cfg.stt_language:
         notes.append(f"spoken language: {language_name(cfg.stt_language)} ({cfg.stt_language})")
     return notes

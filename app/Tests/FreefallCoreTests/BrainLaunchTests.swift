@@ -27,6 +27,26 @@ import Testing
         #expect(Disclosure.company(vendor: "claude-code") == "Anthropic")
     }
 
+    @Test func theLocalModelIsTheDefaultAndSendsNothingToAnyCompany() {
+        let local = BrainLaunch.provider(named: BrainLaunch.localProviderName)
+        #expect(BrainLaunch.providers[0] == local && local.keyAccount == nil)
+        #expect(BrainLaunch.spec(provider: BrainLaunch.localProviderName, model: BrainLaunch.localModel) == "holo4:35b-a3b")
+        // No key goes to a brain that hears you and plans on this Mac.
+        #expect(BrainLaunch.brainKeyAccounts(provider: BrainLaunch.localProviderName, liveProvider: "gemini-live:x", cloudSpeech: false)
+            == ["GEMINI_API_KEY"])  // only the Live key, which is off until the person turns Live on
+        #expect(!BrainLaunch.brainKeyAccounts(provider: BrainLaunch.localProviderName, liveProvider: "", cloudSpeech: false)
+            .contains("OPENAI_API_KEY"))
+        #expect(Disclosure.recipients(provider: BrainLaunch.localProviderName, liveProvider: nil, openAIKey: false, voiceLocal: true)
+            == [])
+        // The opt-in fallback names Google; off by default it names nobody.
+        #expect(Disclosure.recipients(provider: BrainLaunch.localProviderName, liveProvider: nil, openAIKey: false, voiceLocal: true,
+                                      cloudFallback: true) == ["Google"])
+        // Cloud providers stay selectable.
+        for name in ["OpenRouter", "OpenAI", "Anthropic", "Gemini", BrainLaunch.antigravityProviderName] {
+            #expect(BrainLaunch.providers.contains { $0.name == name })
+        }
+    }
+
     @Test func brainGetsTheSelectedProvidersKeyNotEveryKey() {
         #expect(BrainLaunch.brainKeyAccounts(provider: "OpenRouter", liveProvider: "gemini-live:gemini-4-live")
             == ["OPENROUTER_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY"])
@@ -152,18 +172,22 @@ import Testing
             install: nil, bundlePath: app, uvCandidates: [], host: "127.0.0.1", port: 8765, providerSpec: "fake:demo",
             extraArguments: BrainLaunch.Voice(local: true, language: "es").serveArguments, exists: { $0 == bundled })
         #expect(cmd.bundled && Array(cmd.arguments.prefix(3)) == ["-I", "-B", "-u"])
-        #expect(Array(cmd.arguments.suffix(4)) == ["--stt", "whisper-local", "--stt-language", "es"])
+        #expect(Array(cmd.arguments.suffix(4)) == ["--stt", "local-whisper", "--stt-language", "es"])
     }
 
     @Test func voiceSettingsBecomeServeArguments() throws {
-        #expect(BrainLaunch.Voice().serveArguments == [])
-        #expect(BrainLaunch.Voice(local: true).serveArguments == ["--stt", "whisper-local"])
+        // Speech stays on this Mac unless the person turns that off.
+        #expect(BrainLaunch.Voice().serveArguments == ["--stt", "local-whisper"])
+        #expect(BrainLaunch.Voice(local: false).serveArguments == ["--stt", "openai:gpt-4o-mini-transcribe"])
         #expect(BrainLaunch.Voice(local: true, language: "es").serveArguments
-            == ["--stt", "whisper-local", "--stt-language", "es"])
-        #expect(BrainLaunch.Voice(language: "ja").serveArguments == ["--stt-language", "ja"])
+            == ["--stt", "local-whisper", "--stt-language", "es"])
+        #expect(BrainLaunch.Voice(language: "ja").serveArguments == ["--stt", "local-whisper", "--stt-language", "ja"])
         // A stored value that is not a known code never reaches the command line.
-        #expect(BrainLaunch.Voice(language: "--provider").serveArguments == [])
-        #expect(BrainLaunch.Voice(language: "xx").serveArguments == [])
+        #expect(BrainLaunch.Voice(language: "--provider").serveArguments == ["--stt", "local-whisper"])
+        #expect(BrainLaunch.Voice(language: "xx").serveArguments == ["--stt", "local-whisper"])
+        // The cloud fallback is a flag only when the person turned it on.
+        #expect(!BrainLaunch.Voice().serveArguments.contains("--cloud-fallback"))
+        #expect(BrainLaunch.Voice(cloudFallback: true).serveArguments.suffix(1) == ["--cloud-fallback"])
         #expect(BrainLaunch.Voice.localURL.hasPrefix("http://127.0.0.1:"))
         let codes = BrainLaunch.Voice.languages.map(\.code)
         for c in ["es", "fr", "de", "pt", "ar", "hi", "zh", "ja", "ko", "ru"] { #expect(codes.contains(c)) }
@@ -172,7 +196,7 @@ import Testing
             host: "127.0.0.1", port: 8765, providerSpec: "fake:demo",
             extraArguments: BrainLaunch.Voice(local: true, language: "fr").serveArguments,
             exists: { ["/x/.venv/bin/python", "/x/pyproject.toml"].contains($0) })
-        #expect(Array(cmd.arguments.suffix(4)) == ["--stt", "whisper-local", "--stt-language", "fr"])
+        #expect(Array(cmd.arguments.suffix(4)) == ["--stt", "local-whisper", "--stt-language", "fr"])
     }
 
     @Test func disclosureSaysVoiceStaysLocalOnlyWhenTheBrainReportsIt() throws {

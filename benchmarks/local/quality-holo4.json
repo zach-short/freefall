@@ -1,0 +1,165 @@
+{
+  "provider": "holo4:35b-a3b",
+  "space": "norm1000",
+  "correct": 9,
+  "of": 10,
+  "rows": [
+    {
+      "id": 1,
+      "task": "Click the Search button.",
+      "reply": "click 875 200",
+      "ttft_s": 3.55,
+      "total_s": 3.74,
+      "error": "",
+      "verb": "click",
+      "point": [
+        735,
+        136
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 2,
+      "task": "Open invoice result 2.",
+      "reply": "click 155 479",
+      "ttft_s": 0.96,
+      "total_s": 1.07,
+      "error": "",
+      "verb": "click",
+      "point": [
+        130,
+        325
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 3,
+      "task": "Press the Send button.",
+      "reply": "click 100 789",
+      "ttft_s": 0.97,
+      "total_s": 1.09,
+      "error": "",
+      "verb": "click",
+      "point": [
+        84,
+        536
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 4,
+      "task": "Click the Archive button.",
+      "reply": "click 579 788",
+      "ttft_s": 0.96,
+      "total_s": 1.08,
+      "error": "",
+      "verb": "click",
+      "point": [
+        486,
+        535
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 5,
+      "task": "Stop the running task.",
+      "reply": "click 859 571",
+      "ttft_s": 1.23,
+      "total_s": 1.33,
+      "error": "",
+      "verb": "click",
+      "point": [
+        618,
+        435
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 6,
+      "task": "Open the settings.",
+      "reply": "click 931 63",
+      "ttft_s": 0.91,
+      "total_s": 1.01,
+      "error": "",
+      "verb": "click",
+      "point": [
+        670,
+        48
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 7,
+      "task": "Press the Search button in the Directory window.",
+      "reply": "click 560 409",
+      "ttft_s": 1.63,
+      "total_s": 1.74,
+      "error": "",
+      "verb": "click",
+      "point": [
+        672,
+        295
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 8,
+      "task": "Cancel the countdown.",
+      "reply": "click 647 558",
+      "ttft_s": 1.56,
+      "total_s": 1.67,
+      "error": "",
+      "verb": "click",
+      "point": [
+        776,
+        402
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 9,
+      "task": "Click Continue.",
+      "reply": "click 131 715",
+      "ttft_s": 2.13,
+      "total_s": 2.24,
+      "error": "",
+      "verb": "click",
+      "point": [
+        141,
+        717
+      ],
+      "verb_ok": true,
+      "point_ok": true,
+      "correct": true
+    },
+    {
+      "id": 10,
+      "task": "Put a note that says \"Check this\" on the Archive button.",
+      "reply": "box 579 784 650 813 \"Archive button\"",
+      "ttft_s": 0.99,
+      "total_s": 1.25,
+      "error": "",
+      "verb": null,
+      "point": null,
+      "verb_ok": false,
+      "point_ok": false,
+      "correct": false
+    }
+  ]
+}

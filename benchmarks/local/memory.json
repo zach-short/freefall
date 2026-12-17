@@ -1,0 +1,23 @@
+{
+  "footprint_mb": {
+    "holo4": 21551.0,
+    "qwen": 5181.0,
+    "whisper": 1748.0
+  },
+  "total_mb": 28480.0,
+  "machine_bytes": 68719476736,
+  "vm_stat": [
+    "Mach Virtual Memory Statistics: (page size of 16384 bytes)",
+    "Pages free:                                    25808.",
+    "Pages active:                                 864760.",
+    "Pages inactive:                               863247.",
+    "Pages speculative:                               696.",
+    "Pages throttled:                                   0.",
+    "Pages wired down:                            2122824.",
+    "Pages purgeable:                                9191.",
+    "\"Translation faults\":                     6754260055.",
+    "Pages copy-on-write:                       956918417.",
+    "Pages zero filled:                        1766414615.",
+    "Pages reactivated:                          31685315."
+  ]
+}

@@ -27,6 +27,10 @@ class LocalProvider(OpenAICompatibleProvider):
     def payload(self, messages: list[Message], images: Sequence[Frame], max_tokens: int) -> dict:
         p = super().payload(messages, images, max_tokens)
         p["chat_template_kwargs"] = {"enable_thinking": False}
+        if self.vendor == "mlx":
+            p["temperature"] = 0.0
+            # mlx_lm.server fetches any other name from the Hugging Face hub.
+            p["model"] = "default_model"
         return p
 
     async def warm(self) -> None:

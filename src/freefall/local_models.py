@@ -235,7 +235,7 @@ class LocalServer:
             stdout=log,
             stderr=log,
             start_new_session=True,
-            env={k: v for k, v in os.environ.items() if k not in _KEY_NAMES},
+            env={k: v for k, v in os.environ.items() if k not in _KEY_NAMES} | _OFFLINE,
         )
         deadline = t0 + self.spec.ready_timeout_s
         url = f"{self.base_url}{self.spec.ready_path}"
@@ -283,6 +283,9 @@ _KEY_NAMES = {
     "OPENROUTER_API_KEY", "DEEPSEEK_API_KEY", "AI_GATEWAY_API_KEY", "OPENAI_COMPATIBLE_API_KEY",
     "DEEPGRAM_API_KEY", "TYPESAFE_API_KEY", "DASHSCOPE_API_KEY",
 }  # fmt: skip
+
+# A model server never goes to the Hugging Face hub or anywhere else for files.
+_OFFLINE = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "DO_NOT_TRACK": "1"}
 
 _servers: dict[str, LocalServer] = {}
 

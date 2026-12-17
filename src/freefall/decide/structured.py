@@ -99,9 +99,20 @@ For choice add choice (exact option) and probabilities (object mapping every opt
 to a number from 0 to 1). For score add score (number from 0 to levels minus 1)."""
 
 
+# Small local models drift from the shape without a worked example (about one
+# reply in five wrote an object per question name instead of one answers list).
+_EXAMPLE = """
+Example. Questions: [{"name":"risk","type":"score","levels":5},{"name":"send","type":"predicate"},
+{"name":"kind","type":"choice","options":["a","b"]}]
+Reply: {"answers":[{"name":"risk","type":"score","score":1},{"name":"send","type":"predicate","probability":0.1},
+{"name":"kind","type":"choice","choice":"a","probabilities":{"a":0.9,"b":0.1}}]}
+One object named "answers", holding one list, in question order. No other keys. No prose."""
+
+
 class StructuredDecider:
-    def __init__(self, provider: Provider):
+    def __init__(self, provider: Provider, prompt: str = _PROMPT):
         self.provider = provider
+        self.prompt = prompt
         self.name = f"structured:{provider.name}"
 
     async def decide(self, questions: list[Question], *, text="", images=(), state=None):
@@ -123,7 +134,7 @@ class StructuredDecider:
                 for q in questions
             ],
         }
-        messages = [Message("system", _PROMPT), Message("user", json.dumps(payload))]
+        messages = [Message("system", self.prompt), Message("user", json.dumps(payload))]
         chunks = [
             chunk
             async for chunk in self.provider.stream(messages, images=images, max_tokens=max(800, 128 * len(questions)))
@@ -137,4 +148,6 @@ class StructuredDecider:
 def create(spec_rest, config):
     from ..providers import get_provider
 
-    return StructuredDecider(get_provider(spec_rest, config))
+    provider = get_provider(spec_rest, config)
+    small = getattr(provider, "vendor", "") == "mlx"  # a local model on this Mac
+    return StructuredDecider(provider, _PROMPT + _EXAMPLE if small else _PROMPT)
